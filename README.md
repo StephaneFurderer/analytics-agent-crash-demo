@@ -57,6 +57,7 @@ dashboard) do not need one. Never commit it.
 | `uv run demo setup` | One-time setup after cloning: dependencies, warehouse, key check | no |
 | `uv run demo reset` | Rebuild the warehouse from the seed. Identical every time; use it to undo any experiment | no |
 | `uv run demo dashboard` | Open the Legacy dashboard in your browser | no |
+| `uv run demo studio` | Query the warehouse in DuckDB's browser UI, with the Metric layer (`metric_*` views) applied; read-only | no |
 | `uv run demo chapter N` | Jump to Chapter N (see below) | no |
 | `uv run demo chat` | Open the Analytics agent (nao chat) | yes |
 | `uv run demo benchmark` | Run the Benchmark questions (3 runs each) for the current Chapter; `--set heldout`, `--chapter N` | yes, costs money |
@@ -66,7 +67,7 @@ dashboard) do not need one. Never commit it.
 | `uv run demo secret run [--name NAME]... -- CMD` | Run CMD with the LLM route (and named secrets) in its environment, e.g. `-- nao test` | depends on CMD |
 | `uv run pytest` | Run the code tests (no key, no cost) | no |
 
-`reset`, `setup` and `dashboard` accept `--path` (or the `COMPASS_WAREHOUSE` variable) to use another warehouse file.
+`reset`, `setup`, `dashboard` and `studio` accept `--path` (or the `COMPASS_WAREHOUSE` variable) to use another warehouse file.
 
 ## Chapters
 

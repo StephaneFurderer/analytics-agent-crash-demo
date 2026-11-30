@@ -7,8 +7,9 @@
 A secret is looked up in order, and the first source holding it wins:
 1. the shell environment,
 2. a `.env` file (default: `.env` in the current directory; set `--dotenv PATH`),
-3. Infisical, through your `infisical login` session (or INFISICAL_TOKEN). Optional: without a session it is
-   skipped and nothing prompts. Never starts a login.
+3. Infisical, through the first credential found: INFISICAL_TOKEN, your `infisical login` session, or (cloud)
+   INFISICAL_CLIENT_ID + INFISICAL_CLIENT_SECRET, traded once per run for an access token held in memory only.
+   Optional: without a credential it is skipped and nothing prompts. Never starts an `infisical login`.
 
 Infisical settings, all optional: INFISICAL_PROJECT (name or slug, default `infra`) or INFISICAL_PROJECT_ID,
 INFISICAL_ENV (default `prod`), INFISICAL_SECRET_PATH or `--path` (default `/`), INFISICAL_API_URL.
@@ -19,6 +20,7 @@ Standard library only, Python 3.9+. Generalised from analytics-agent-crash-demo'
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -122,20 +124,27 @@ def read_dotenv(path: Path) -> dict[str, str]:
     return values
 
 
-GetJson = Callable[[str, str], dict]
-"""GET a URL with a bearer token; return the JSON body. Raises InfisicalNotFound on 404, InfisicalError otherwise."""
+GetJson = Callable[..., dict]
+"""The HTTP transport to Infisical: `(url, token)` GETs with a bearer token, `(url, token, body)` POSTs `body` as
+JSON (token may be None). Returns the JSON reply. Raises InfisicalNotFound on 404, InfisicalError otherwise."""
 
 
-def _get_json(url: str, token: str) -> dict:
-    request = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+def _get_json(url: str, token: str | None = None, body: dict | None = None) -> dict:
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    data = None
+    if body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
         kind = InfisicalNotFound if error.code == 404 else InfisicalError
         raise kind(f"Infisical answered {error.code} for {url.split('?')[0]}") from None
-    except (urllib.error.URLError, TimeoutError) as error:
+    except (OSError, http.client.HTTPException) as error:  # URLError, timeouts, dropped connections
         raise InfisicalError(f"Infisical unreachable: {error}") from None
+    except ValueError:
+        raise InfisicalError(f"Unexpected Infisical reply for {url.split('?')[0]}") from None
 
 
 class Infisical:
@@ -176,17 +185,38 @@ class Infisical:
         return self._project_id
 
     @classmethod
-    def from_session(cls, path: str | None = None) -> Infisical | None:
-        """The vault behind INFISICAL_TOKEN or your `infisical login` session; None when neither exists."""
-        token = os.environ.get("INFISICAL_TOKEN") or _cli_session_token()
+    def from_session(cls, path: str | None = None, get_json: GetJson = _get_json) -> Infisical | None:
+        """The vault behind the first credential found, else None: INFISICAL_TOKEN, your `infisical login` session,
+        then INFISICAL_CLIENT_ID + INFISICAL_CLIENT_SECRET traded for an access token (Universal Auth, one login).
+
+        Every Infisical request goes through `get_json` (default: the network), so tests can pass a fake API."""
+        api_url = (os.environ.get("INFISICAL_API_URL") or _cli_api_url()).rstrip("/")
+        token = os.environ.get("INFISICAL_TOKEN") or _cli_session_token() or _client_login(api_url, get_json)
         if not token:
             return None
-        return cls(token, api_url=os.environ.get("INFISICAL_API_URL") or _cli_api_url(), path=path)
+        return cls(token, api_url=api_url, path=path, get_json=get_json)
 
 
-def _open_session(path: str | None) -> Infisical | None:
-    # Without a folder, call from_session() bare, so a caller's own from_session (or a test double) still fits.
-    return Infisical.from_session(path=path) if path else Infisical.from_session()
+def _client_login(api_url: str, get_json: GetJson) -> str | None:
+    """An access token for INFISICAL_CLIENT_ID + INFISICAL_CLIENT_SECRET, held in memory only; None without them."""
+    client_id, client_secret = os.environ.get("INFISICAL_CLIENT_ID"), os.environ.get("INFISICAL_CLIENT_SECRET")
+    if not (client_id and client_secret):
+        return None
+    try:  # rejected, unreachable or confusing: no session, never a crash
+        reply = get_json(f"{api_url}/v1/auth/universal-auth/login", None,
+                         {"clientId": client_id, "clientSecret": client_secret})
+    except InfisicalError:
+        return None
+    token = reply.get("accessToken") if isinstance(reply, dict) else None
+    return token if isinstance(token, str) and token else None
+
+
+def _open_session(path: str | None, get_json: GetJson = _get_json) -> Infisical | None:
+    # Pass only what differs from the defaults, so a caller's own from_session (or a test double) still fits.
+    options: dict = {"path": path} if path else {}
+    if get_json is not _get_json:
+        options["get_json"] = get_json
+    return Infisical.from_session(**options)
 
 
 _JWT = re.compile(r"eyJ[\w-]+\.[\w-]+\.[\w-]+")
@@ -216,7 +246,16 @@ def _cli_api_url() -> str:
     return url if url.endswith("/api") else f"{url}/api"
 
 
-def main(argv: list[str] | None = None, *, infisical: object = _UNSET) -> int:
+def _no_session_hint() -> str:
+    """What to fix when no session opened. Names the env vars only, never their values."""
+    if os.environ.get("INFISICAL_CLIENT_ID") and os.environ.get("INFISICAL_CLIENT_SECRET"):
+        return ("no session (cloud credential rejected or unreachable: renew INFISICAL_CLIENT_SECRET "
+                "or check the network allowlist)")
+    return ("no session (optional: run `infisical login` locally, or set INFISICAL_CLIENT_ID and "
+            "INFISICAL_CLIENT_SECRET in the cloud environment's settings)")
+
+
+def main(argv: list[str] | None = None, *, infisical: object = _UNSET, get_json: GetJson = _get_json) -> int:
     parser = argparse.ArgumentParser(prog="secret", description="Find or inject secrets without printing them.")
     parser.add_argument("--dotenv", type=Path, help="the .env file to read (default: ./.env)")
     parser.add_argument("--path", help="Infisical folder, e.g. /newsfeed (default: INFISICAL_SECRET_PATH or /)")
@@ -230,14 +269,14 @@ def main(argv: list[str] | None = None, *, infisical: object = _UNSET) -> int:
     args = parser.parse_args(argv)
 
     if infisical is _UNSET:  # open the session once: every lookup reuses it
-        infisical = _open_session(args.path)
+        infisical = _open_session(args.path, get_json)
         has_session = infisical is not None
     else:
         has_session = infisical is not None
     found = {name: lookup(name, dotenv=args.dotenv, infisical=infisical) for name in args.names}
 
     if args.command == "check":
-        print(f"Infisical: {'session found' if has_session else 'no session (optional: run `infisical login`)'}")
+        print(f"Infisical: {'session found' if has_session else _no_session_hint()}")
         for name, secret in found.items():
             print(f"{name}: {secret.source if secret else 'missing'}")
         return 0 if all(found.values()) else 1

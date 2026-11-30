@@ -4,6 +4,7 @@ Commands:
 - `setup`: one-time setup after cloning (dependencies come from `uv`); builds the warehouse
 - `reset`: rebuild the warehouse from scratch with the seeded generator
 - `dashboard`: open the Legacy dashboard (Streamlit)
+- `studio`: query the warehouse and the Metric layer in DuckDB's browser UI
 - `chapter N`: jump to a Chapter's tag and reset the warehouse and Context layer to it
 - `chat`: open the Analytics agent (nao chat; needs an LLM key, see `secret check`)
 - `benchmark`: run the Benchmark questions (nao test, 3 runs each; needs an LLM key, costs money)
@@ -22,7 +23,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-from compass import agent, benchmark, chapters, exploratory, keys, warehouse
+from compass import agent, benchmark, chapters, exploratory, keys, studio, warehouse
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
 
     dashboard = commands.add_parser("dashboard", help="open the Legacy dashboard")
     dashboard.add_argument("--path", type=Path, default=warehouse.default_path(), help="warehouse file")
+
+    studio_cmd = commands.add_parser("studio", help="query the warehouse and the Metric layer in DuckDB's browser UI")
+    studio_cmd.add_argument("--path", type=Path, default=warehouse.default_path(), help="warehouse file")
+    studio_cmd.add_argument("--port", type=int, default=studio.DEFAULT_PORT, help="local port (default: 4213)")
 
     chapter = commands.add_parser("chapter", help="jump to a Chapter and reset to its state")
     chapter.add_argument("number", type=int, help="chapter number (0-7)")
@@ -129,6 +134,12 @@ def main(argv: list[str] | None = None) -> int:
             [sys.executable, "-m", "streamlit", "run", str(app)],
             env={**os.environ, warehouse.PATH_ENV: env_path},
         )
+    if args.command == "studio":
+        if not args.path.exists():
+            print(f"No warehouse at {args.path}. Run `uv run demo reset` first.", file=sys.stderr)
+            return 1
+        studio.serve(args.path, port=args.port)
+        return 0
     if args.command == "chapter":
         path = args.path or (
             Path(os.environ[warehouse.PATH_ENV]) if warehouse.PATH_ENV in os.environ else args.repo / warehouse.DEFAULT_PATH

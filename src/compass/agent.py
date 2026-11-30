@@ -25,12 +25,24 @@ NAO_ENV = {"POSTHOG_DISABLED": "true"}
 # first user ever signed up a member of the project; the demo keeps it in the repo (gitignored) instead,
 # outside nao/ so the agent can't read it. Delete the folder to start over.
 CHAT_DB = REPO_ROOT / ".nao-app" / "chat.sqlite"
+# nao chat's port unless SERVER_PORT says otherwise (nao_core.commands.chat.DEFAULT_SERVER_PORT).
+CHAT_PORT = 5005
 
 
 def app_db_env(path: Path) -> dict[str, str]:
     """The variable pointing nao chat's server at its app database `path` (created on first start)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     return {"DB_URI": f"sqlite:{path.resolve()}"}
+
+
+def trusted_origins_env(port: int) -> dict[str, str]:
+    """Let nao's sign-in also accept the page at http://127.0.0.1:<port>.
+
+    nao trusts only http://localhost:<port>; browsers, editors' terminal links and bookmarks often open
+    127.0.0.1 instead, and sign-up then fails with "Invalid origin". Keeps any origins already set.
+    """
+    extra = os.environ.get("BETTER_AUTH_TRUSTED_ORIGINS", "")
+    return {"BETTER_AUTH_TRUSTED_ORIGINS": ",".join(o for o in [extra, f"http://127.0.0.1:{port}"] if o)}
 
 
 def nao(*args: str, project: Path = PROJECT_DIR, check: bool = True, env: dict[str, str] | None = None) -> int:
@@ -81,4 +93,6 @@ def chat(project: Path = PROJECT_DIR) -> int:
         raise NotReady(f"No warehouse at {path}. Run `uv run demo reset` first.")
     sync(project)
     print(f"Analytics agent: {route.describe()}", flush=True)
-    return nao("chat", project=project, check=False, env={**route.nao_env(), **app_db_env(CHAT_DB)})
+    port = int(os.environ.get("SERVER_PORT", CHAT_PORT))
+    env = {**route.nao_env(), **app_db_env(CHAT_DB), **trusted_origins_env(port)}
+    return nao("chat", project=project, check=False, env=env)

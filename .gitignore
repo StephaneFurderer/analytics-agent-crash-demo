@@ -20,3 +20,6 @@ nao/tests/_run/
 # Streamlit links its own agent skill into the project (symlinks into .venv); it recreates them itself.
 .agents/skills/developing-with-streamlit
 .claude/skills/developing-with-streamlit
+
+# macOS Finder metadata: untracked, it would block `demo chapter N`
+.DS_Store

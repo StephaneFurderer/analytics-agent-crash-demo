@@ -1,0 +1,8 @@
+# A Booking holds one or two Policies: counting policy rows double-counts every hotel-and-flight Booking.
+name: heldout_booking_count_purchased_in_2026
+prompt: How many bookings were purchased on 2026?
+tags: [tier:lookup, set:heldout, trap:booking_vs_policy, trap:purchase_vs_departure]
+sql: |
+  SELECT count(DISTINCT booking_id) AS booking_count
+  FROM metric_policies
+  WHERE YEAR(purchase_date) = 2026

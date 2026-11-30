@@ -33,7 +33,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,6 +46,8 @@ TIERS = {"lookup": "Lookup", "definition": "Definition", "judgment": "Judgment"}
 SETS = {"working": "Working set", "heldout": "Held-out set", "exploratory": "Exploratory questions"}
 ACCURACY_SETS = ("working", "heldout")  # objective sets; Exploratory questions are judged, never in Accuracy
 RUNS = 3  # each question is asked this many times; correct only if every run is correct
+# Runs with fewer runs or only some questions are trials: filed here, never read by the Accuracy matrix.
+TRIAL = "trial"
 QUESTIONS_DIR = agent.PROJECT_DIR / "tests"
 RESULTS_DIR = agent.REPO_ROOT / "benchmark-results"
 # Folder under the project's tests/ where `stage` writes the questions nao test runs (gitignored).
@@ -124,12 +126,13 @@ def current_chapter(repo: Path = agent.REPO_ROOT) -> int:
     raise BenchmarkError(f"The checked-out commit is {where}. Say which Chapter this run is for: --chapter N.")
 
 
-def stage(set_name: str, project: Path, warehouse_path: Path) -> str:
+def stage(set_name: str, project: Path, warehouse_path: Path, only: Collection[str] = ()) -> str:
     """Stage one set's questions for nao test; return the `nao test -s` selection that runs them.
 
     Each question is copied to `<project>/tests/_run/<set>/` with its reference SQL replaced by its answer
     (computed through the Metric layer on `warehouse_path`) as literal rows, so nao can check it on the
     bare warehouse file. Exploratory questions have no reference SQL and are copied as they are.
+    `only` names the questions to stage (default: the whole set).
     """
     from compass import metrics
 
@@ -138,7 +141,7 @@ def stage(set_name: str, project: Path, warehouse_path: Path) -> str:
     con = metrics.connect(warehouse_path)
     try:
         for question in questions(project / "tests").values():
-            if question.set != set_name:
+            if question.set != set_name or (only and question.name not in only):
                 continue
             data = yaml.safe_load(question.path.read_text())
             if question.sql:
@@ -181,37 +184,54 @@ def _literal(value) -> str:
     return "'" + str(value).replace("'", "''") + "'"
 
 
-def run(set_name: str = "working", chapter: int | None = None, *, project: Path = agent.PROJECT_DIR,
-        results_dir: Path = RESULTS_DIR) -> Path:
-    """Run one set's Benchmark questions with `nao test -k 3`; return the archived results file.
+def is_trial(runs: int, only: Collection[str]) -> bool:
+    """A run with fewer than RUNS runs, or on only some questions: cheap to iterate with, never in the matrix."""
+    return runs != RUNS or bool(only)
+
+
+def run(set_name: str = "working", chapter: int | None = None, *, runs: int = RUNS, only: Collection[str] = (),
+        project: Path = agent.PROJECT_DIR, results_dir: Path = RESULTS_DIR) -> Path:
+    """Run one set's Benchmark questions with `nao test -k <runs>`; return the archived results file.
 
     Starts a private `nao chat` server, signs up a throwaway local user on it, runs nao test against
-    it, stops it, and copies nao's results file to `<results_dir>/ch<N>/<set>/`. Costs API money.
+    it, stops it, and copies nao's results file to `<results_dir>/ch<N>/<set>/`, or to its `trial/`
+    folder for a trial (see `is_trial`). Costs API money.
     """
+    if runs < 1:
+        raise BenchmarkError("--runs must be at least 1.")
+    in_set = [q for q in questions(project / "tests").values() if q.set == set_name]
+    if not in_set:
+        raise BenchmarkError(f"No {SETS[set_name]} questions in {project / 'tests' / set_name}.")
+    unknown = sorted(set(only) - {q.name for q in in_set})
+    if unknown:
+        raise BenchmarkError(f"Not in the {SETS[set_name]}: {', '.join(unknown)}. "
+                             f"Its questions: {', '.join(sorted(q.name for q in in_set))}")
+    asked = [q for q in in_set if not only or q.name in only]
+    trial = is_trial(runs, only)
     chapter = current_chapter() if chapter is None else chapter
     route = agent.llm_route()
-    asked = [q for q in questions(project / "tests").values() if q.set == set_name]
-    if not asked:
-        raise BenchmarkError(f"No {SETS[set_name]} questions in {project / 'tests' / set_name}.")
     warehouse = agent.warehouse_path(project)
     if not warehouse.exists():
         raise agent.NotReady(f"No warehouse at {warehouse}. Run `uv run demo reset` first.")
 
     agent.sync(project)
-    selection = stage(set_name, project, warehouse)
+    selection = stage(set_name, project, warehouse, only)
     outputs = project / "tests" / "outputs"
     before = set(outputs.glob("results_*.json"))
-    print(f"Benchmark: Chapter {chapter}, {SETS[set_name]}, {len(asked)} questions x {RUNS} runs, "
+    print(f"Benchmark: Chapter {chapter}, {SETS[set_name]}, {len(asked)} questions x {runs} runs, "
           f"{route.describe()}.", flush=True)
+    if trial:
+        print(f"Trial run (not {RUNS} runs of the whole set): filed under {TRIAL}/, "
+              "not counted in the Accuracy matrix.", flush=True)
     with _chat_server(project, outputs / "chat-server.log", route) as url:
         email, password = _local_user(url)
         # nao test exits 1 when any run fails; that's a result, not an error.
-        agent.nao("test", "-k", str(RUNS), "-s", selection, project=project, check=False,
+        agent.nao("test", "-k", str(runs), "-s", selection, project=project, check=False,
                   env={**route.nao_env(), "BACKEND_URL": url, "NAO_USERNAME": email, "NAO_PASSWORD": password})
     new = sorted(set(outputs.glob("results_*.json")) - before)
     if not new:
         raise BenchmarkError(f"nao test wrote no results file in {outputs}; see its output above.")
-    archived = results_dir / f"ch{chapter}" / set_name / new[-1].name
+    archived = results_dir / f"ch{chapter}" / set_name / (TRIAL if trial else "") / new[-1].name
     archived.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(new[-1], archived)
     return archived

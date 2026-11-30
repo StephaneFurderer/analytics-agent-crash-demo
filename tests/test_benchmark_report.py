@@ -108,3 +108,21 @@ def test_a_question_without_a_tier_is_rejected(benchmark, capsys):
 
     assert code == 1
     assert "untagged.yml" in capsys.readouterr().err
+
+
+def test_a_trial_run_never_replaces_a_chapters_result(benchmark):
+    # `demo benchmark --runs 1` or `--only NAME` files under trial/: cheap to iterate, never in the matrix.
+    tmp_path, tests_dir, results_dir = benchmark
+    nao_results(results_dir, 2, "working", {
+        "policy_count": [True, True, True], "paid_2025": [True, True, True],
+        "loss_ratio": [True, True, True], "ae_winter": [True, True, True],
+    })
+    trial = nao_results(results_dir, 2, "working", {"policy_count": [False]}, stamp="20261201_120000")
+    (trial.parent / "trial").mkdir()
+    trial.rename(trial.parent / "trial" / trial.name)
+
+    code, out = run_report(tmp_path, tests_dir, results_dir)
+
+    assert code == 0
+    _, rows = matrix_rows((out / "accuracy_matrix.md").read_text(), "Working set")
+    assert rows["Lookup"] == ["100%"]

@@ -60,7 +60,7 @@ dashboard) do not need one. Never commit it.
 | `uv run demo studio` | Query the warehouse in DuckDB's browser UI, with the Metric layer (`metric_*` views) applied; read-only | no |
 | `uv run demo chapter N` | Jump to Chapter N (see below) | no |
 | `uv run demo chat` | Open the Analytics agent (nao chat) | yes |
-| `uv run demo benchmark` | Run the Benchmark questions (3 runs each) for the current Chapter; `--set heldout`, `--chapter N` | yes, costs money |
+| `uv run demo benchmark` | Run the Benchmark questions (3 runs each) for the current Chapter; `--set heldout`, `--chapter N`; `--runs N` / `--only NAME` for a cheaper trial run | yes, costs money |
 | `uv run demo judge` | Score the current Chapter's Exploratory questions run against its rubric, Claude as judge; `--chapter N` | yes, costs money |
 | `uv run demo report` | Turn benchmark results into the Accuracy matrix and a chart, plus Exploratory scores (`benchmark-results/`) | no |
 | `uv run demo secret check [NAME...]` | Show the LLM route and where each secret comes from (shell, `.env`, Infisical), never the values | no |
@@ -124,6 +124,10 @@ uv run demo report               # Accuracy matrix + chart in benchmark-results/
   any other commit, say which Chapter the run is for with `--chapter N` (see
   [ADR 0004](docs/adr/0004-benchmark-runs-filed-by-chapter.md)). Re-running replaces that Chapter's result in the
   report (the latest file wins; older files are kept).
+- **Trial runs** are for iterating on a Chapter's context cheaply: `--runs 1` asks each question once, and
+  `--only NAME` (repeatable) asks only the named questions. Either makes the run a trial, filed under
+  `benchmark-results/ch<N>/<set>/trial/`. The report never reads trials, so a trial never replaces a Chapter's
+  3-run result. Exploratory trials are not judged.
 - `demo report` reads the latest run of each Chapter and set, and writes `accuracy_matrix.md` and
   `accuracy_matrix.png`. A question is correct only if all 3 runs pass. The Working set and the Held-out set are
   separate tables: Held-out results never count towards Working-set Accuracy. It needs no key and costs nothing.
@@ -198,6 +202,11 @@ answer is then checked by the model in a short follow-up (it writes the query th
 roughly 30k input and 2k output tokens, plus 78 shorter checks: about 100 full conversations' worth, or **roughly
 US$10 to US$30** at Claude Opus list prices. The Held-out set adds a smaller, separate run. Chat in the web UI costs cents per question. `nao test`
 reports the actual cost of each run in its results, and this section will be updated with measured numbers.
+One measured data point so far: a simple Lookup question cost US$0.09 (57k tokens over 3 tool calls, 7.6 s).
+nao already uses Anthropic prompt caching (the system prompt is cached for an hour, the conversation for five
+minutes), so questions after the first in a run reuse the cached context at a fraction of the input price.
+To keep costs down while building a Chapter's context, use trial runs (`--runs 1`, `--only NAME`) and run the full
+3-run benchmark once, for the number that goes in the Chapter's tag.
 Set a spending limit in the Anthropic or OpenRouter console if you want a hard cap. OpenRouter adds a small fee on top of Anthropic's prices.
 
 ## Where things live

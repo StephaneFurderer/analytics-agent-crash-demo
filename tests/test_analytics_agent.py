@@ -117,3 +117,27 @@ def test_nao_chat_keeps_its_app_database_outside_the_agents_project(tmp_path):
     assert env == {"DB_URI": f"sqlite:{(tmp_path / 'app' / 'chat.sqlite').resolve()}"}
     assert (tmp_path / "app").is_dir()
     assert not agent.CHAT_DB.resolve().is_relative_to(agent.PROJECT_DIR.resolve())
+
+
+def test_nao_chat_sign_in_also_accepts_the_page_at_127_0_0_1(monkeypatch):
+    # nao trusts only http://localhost:<port>; a page opened at 127.0.0.1 failed sign-up with "Invalid origin".
+    monkeypatch.delenv("BETTER_AUTH_TRUSTED_ORIGINS", raising=False)
+    assert agent.trusted_origins_env(5005) == {"BETTER_AUTH_TRUSTED_ORIGINS": "http://127.0.0.1:5005"}
+
+    monkeypatch.setenv("BETTER_AUTH_TRUSTED_ORIGINS", "https://chat.example.test")
+    assert agent.trusted_origins_env(5005) == {
+        "BETTER_AUTH_TRUSTED_ORIGINS": "https://chat.example.test,http://127.0.0.1:5005"}
+
+
+def test_demo_chat_starts_nao_with_127_0_0_1_trusted(monkeypatch, tmp_path):
+    monkeypatch.setenv(agent.API_KEY_ENV, DUMMY_KEY)
+    monkeypatch.delenv("BETTER_AUTH_TRUSTED_ORIGINS", raising=False)
+    monkeypatch.delenv("SERVER_PORT", raising=False)
+    monkeypatch.setattr(agent, "warehouse_path", lambda project: tmp_path)
+    monkeypatch.setattr(agent, "sync", lambda project: None)
+    started = {}
+    monkeypatch.setattr(agent, "nao", lambda *args, **kw: started.update(args=args, env=kw["env"]) or 0)
+
+    assert agent.chat() == 0
+    assert started["args"] == ("chat",)
+    assert started["env"]["BETTER_AUTH_TRUSTED_ORIGINS"] == "http://127.0.0.1:5005"

@@ -116,3 +116,20 @@ def test_chapter_0_points_to_chapter_1_which_now_holds_setup(repo, tmp_path, cap
     assert "Chapter 1" in err and "uv run demo chapter 1" in err
     assert "No annotated tag" not in err
     assert git(repo, "rev-parse", "HEAD") == head
+
+
+def test_chapter_syncs_the_environment_to_the_chapter_lockfile(repo, tmp_path):
+    """The environment matches the chapter's uv.lock, so going back drops a later chapter's packages."""
+    (repo / "pyproject.toml").write_text(
+        '[project]\nname = "chapter-env"\nversion = "0"\nrequires-python = ">=3.13"\ndependencies = []\n'
+    )
+    subprocess.run(["uv", "lock", "-q", "--offline"], cwd=repo, check=True)
+    git(repo, "add", ".")
+    git(repo, "commit", "-q", "-m", "A project")
+    git(repo, "tag", "-a", "ch4-business-glossary", "-m", "Chapter 4")
+    git(repo, "checkout", "-q", "ch3-rules")
+
+    assert cli.main(["chapter", "4", "--repo", str(repo), "--path", str(tmp_path / "w.duckdb")]) == 0
+
+    assert (repo / ".venv").is_dir()  # uv sync ran in the repo
+    assert git(repo, "status", "--porcelain") == ""  # from the lockfile as committed: nothing rewritten

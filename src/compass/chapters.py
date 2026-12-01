@@ -3,7 +3,9 @@
 A Chapter is the single annotated tag `chN-<slug>`, e.g. `ch3-rules` (see docs/chapters.md). Jumping to it
 1. checks out the tag (detached HEAD). The Context layer is versioned, so the
    checkout itself puts the Context layer in the chapter's state;
-2. rebuilds the warehouse from the seed with the chapter's own code, in a fresh
+2. syncs the virtualenv to the chapter's `uv.lock` (`uv sync` is exact), so a later
+   chapter's packages, such as nao from Chapter 2 on, never leak back;
+3. rebuilds the warehouse from the seed with the chapter's own code, in a fresh
    process, so a later chapter's generator or Metric layer never leaks back.
 """
 
@@ -14,7 +16,6 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-
 
 
 class ChapterError(Exception):
@@ -59,6 +60,7 @@ def jump(repo: Path, chapter: int, warehouse_path: Path, *, force: bool = False)
         _git(repo, "clean", "-q", "-fd")
     _git(repo, "checkout", "-q", "--detach", tag)
 
+    _sync_environment(repo)
     _reset_warehouse(repo, warehouse_path)
     return tag, _git(repo, "tag", "-l", "--format=%(contents)", tag).stdout.strip()
 
@@ -72,6 +74,14 @@ def at_head(repo: Path) -> list[int]:
 def _annotated_tags(repo: Path, glob: str, *options: str) -> list[str]:
     refs = _git(repo, "for-each-ref", *options, "--format=%(objecttype) %(refname:short)", f"refs/tags/{glob}").stdout
     return sorted(name for kind, name in (line.split(" ", 1) for line in refs.splitlines()) if kind == "tag")
+
+
+def _sync_environment(repo: Path) -> None:
+    if not (repo / "pyproject.toml").exists():
+        return
+    # `uv run` puts its own binary in $UV. --frozen installs exactly what the chapter's lockfile says and never
+    # rewrites it, so the checkout stays clean.
+    subprocess.run([os.environ.get("UV", "uv"), "sync", "--frozen"], cwd=repo, check=True)
 
 
 def _reset_warehouse(repo: Path, warehouse_path: Path) -> None:

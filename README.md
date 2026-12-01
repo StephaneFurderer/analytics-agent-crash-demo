@@ -99,8 +99,10 @@ This
 
 1. checks out the tag `ch3-rules`, the one annotated tag matching `ch3-*` (a detached HEAD). The Context layer is versioned, so the checkout puts it in
    exactly that chapter's state: you never see context from a later chapter;
-2. rebuilds the warehouse from the seed with that chapter's code;
-3. prints the chapter's annotation.
+2. syncs `.venv/` to that chapter's `uv.lock` (`uv sync`), so it has exactly that chapter's packages: back at
+   Chapter 1, nao is uninstalled again;
+3. rebuilds the warehouse from the seed with that chapter's code;
+4. prints the chapter's annotation.
 
 If you have local changes (for example your own context file), the jump is refused so they are not mixed into the
 chapter. Commit or stash them first, or use `uv run demo chapter 3 --force` to discard them. `--force` deletes

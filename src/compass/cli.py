@@ -6,7 +6,8 @@ Commands:
 - `dashboard`: open the Legacy dashboard (Streamlit)
 - `studio`: query the warehouse and the Metric layer in DuckDB's browser UI
 - `chapter N`: jump to a Chapter's tag and reset the warehouse and Context layer to it
-- `chat`: open the Analytics agent (nao chat; needs an LLM key, see `secret check`)
+- `chat`: open the Analytics agent (nao chat; needs an LLM key, see `secret check`); `--inspect` logs what nao sends
+- `inspect`: show a request `chat --inspect` captured: system prompt, tools and messages, with sizes
 - `benchmark`: run the Benchmark questions (nao test, 3 runs each; needs an LLM key, costs money)
 - `judge`: score a Chapter's Exploratory questions run against the rubric with Claude (needs an LLM key)
 - `secret check [NAME...]` / `secret run [--name NAME]... -- CMD`: the agents' secrets tool. Shows which LLM route
@@ -17,13 +18,14 @@ Commands:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import subprocess
 import sys
 from importlib import resources
 from pathlib import Path
 
-from compass import agent, benchmark, chapters, exploratory, keys, studio, warehouse
+from compass import agent, benchmark, chapters, exploratory, inspector, keys, studio, warehouse
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,7 +52,19 @@ def main(argv: list[str] | None = None) -> int:
     chapter.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
     chapter.add_argument("--path", type=Path, help="warehouse file (default: <repo>/warehouse/compass.duckdb)")
 
-    commands.add_parser("chat", help="open the Analytics agent's nao chat (needs an LLM key)")
+    chat = commands.add_parser("chat", help="open the Analytics agent's nao chat (needs an LLM key)")
+    chat.add_argument("--inspect", action="store_true",
+                      help="log what nao sends to the model into inspect/ (read it with `demo inspect`)")
+    chat.add_argument("--inspect-port", type=int, default=inspector.DEFAULT_PORT,
+                      help=f"the logging proxy's local port (default: {inspector.DEFAULT_PORT})")
+
+    inspect = commands.add_parser("inspect", help="show what nao sent to the model (after `demo chat --inspect`)")
+    inspect.add_argument("request", type=int, nargs="?", help="which request, numbered as --all lists them "
+                                                             "(default: the latest)")
+    inspect.add_argument("--all", action="store_true", help="list every captured request")
+    inspect.add_argument("--full", action="store_true", help="show each tool's full input schema")
+    inspect.add_argument("--html", action="store_true", help="also write the view as an HTML page in inspect/")
+    inspect.add_argument("--dir", type=Path, default=inspector.LOG_DIR, help=argparse.SUPPRESS)
 
     bench = commands.add_parser("benchmark", help="run the Benchmark questions with nao test (costs API money)")
     bench.add_argument("--set", dest="set_name", choices=list(benchmark.SETS), default="working",
@@ -124,10 +138,12 @@ def main(argv: list[str] | None = None) -> int:
         return _setup(args.path)
     if args.command == "chat":
         try:
-            return agent.chat()
+            return agent.chat(inspect_port=args.inspect_port if args.inspect else None)
         except agent.NotReady as problem:
             print(problem, file=sys.stderr)
             return 1
+    if args.command == "inspect":
+        return _inspect(args)
     if args.command == "reset":
         path = warehouse.reset(args.path, seed=args.seed)
         print(f"Warehouse rebuilt from seed {args.seed}: {path}")
@@ -160,6 +176,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Now on {tag}; warehouse rebuilt at {path}.\n\n{annotation}")
         return 0
     return 2
+
+
+def _inspect(args: argparse.Namespace) -> int:
+    if args.all:
+        print(inspector.listing(args.dir) if inspector.captured(args.dir) else "No Messages request captured yet.",
+              end="")
+        return 0
+    try:
+        path = inspector.pick(args.dir, args.request)
+    except inspector.NothingCaptured as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    record = json.loads(path.read_text())
+    print(inspector.describe(record, full=args.full))
+    if args.html:
+        page = path.with_suffix(".html")
+        page.write_text(inspector.html_page(record, full=args.full))
+        print(f"Written: {page}")
+    return 0
 
 
 def _secret(args: argparse.Namespace) -> int:

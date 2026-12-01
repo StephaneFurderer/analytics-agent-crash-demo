@@ -60,6 +60,8 @@ dashboard) does not need one. Never commit it.
 | `uv run demo studio` | Query the warehouse in DuckDB's browser UI, with the Metric layer (`metric_*` views) applied; read-only | no |
 | `uv run demo chapter N` | Jump to Chapter N (see below) | no |
 | `uv run demo chat` | Open the Analytics agent (nao chat) | yes |
+| `uv run demo chat --inspect` | The same, logging each request nao sends to the model into `inspect/` (see below); `--inspect-port N` (default 8787) | yes |
+| `uv run demo inspect` | Show the latest captured request: system prompt, tools, messages, with sizes; `--all` to list, `N` to pick one, `--full` for tool schemas, `--html` for a page | no |
 | `uv run demo benchmark` | Run the Benchmark questions (3 runs each) for the current Chapter; `--set heldout`, `--chapter N`; `--runs N` / `--only NAME` for a cheaper trial run | yes, costs money |
 | `uv run demo judge` | Score the current Chapter's Exploratory questions run against its rubric, Claude as judge; `--chapter N` | yes, costs money |
 | `uv run demo report` | Turn benchmark results into the Accuracy matrix and a chart, plus Exploratory scores (`benchmark-results/`) | no |
@@ -108,6 +110,28 @@ Go back to the latest version with `git switch main && uv run demo reset`. Compa
 
 Run the commands from the repo root. The tag policy (tags are re-cut until recording, then frozen) and the
 annotation convention are in [docs/chapters.md](docs/chapters.md).
+
+## See the context
+
+An agent is **model + context + environment**. To see the context, the exact request nao sends to the model:
+
+```sh
+uv run demo chat --inspect    # ask a question in the chat, then, in another terminal:
+uv run demo inspect           # the latest request, in three parts with their sizes
+```
+
+`--inspect` starts a logging proxy on `127.0.0.1:8787` and points nao at it. The proxy forwards every request unchanged
+to Anthropic or OpenRouter, streams the answer back, and saves each request body as a JSON file in `inspect/`
+(git-ignored). It strips the key: no file and no output ever contains it. `demo inspect` splits a request into
+
+1. the **system prompt**: nao's own instructions,
+2. the **tool definitions**: name and description (`--full` adds each input schema),
+3. the **messages**, by role: your question, the agent's tool calls, the tool results,
+
+with the size of each part and the input tokens the provider reported (cached and uncached). Look for the synced
+table descriptions: they are the part `nao sync` added; the rest is what nao provides from the start. `--html` also writes
+the view as a page next to the JSON file, easier to scroll on screen. Only Messages requests are shown; anything else
+nao calls is forwarded and logged too. Delete `inspect/` to start over.
 
 ## Benchmark and the Accuracy matrix
 
@@ -211,6 +235,7 @@ Set a spending limit in the Anthropic or OpenRouter console if you want a hard c
 ## Where things live
 
 - `src/compass/`: the generator, warehouse, Metric layer, dashboard, Analytics agent launcher and the `demo` CLI
+- `inspect/`: requests captured by `demo chat --inspect` (git-ignored)
 - `nao/`: the Analytics agent's nao project (its Context layer); `nao/tests/` holds the Benchmark questions
 - `docs/`: ADRs (`docs/adr/`), the Business glossary (`docs/business/GLOSSARY.md`), the chapter tag policy
 - `GLOSSARY.md`: the demo's own vocabulary

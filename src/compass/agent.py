@@ -12,7 +12,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from compass import keys
+from compass import inspector, keys
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROJECT_DIR = REPO_ROOT / "nao"
@@ -82,10 +82,12 @@ def warehouse_path(project: Path = PROJECT_DIR) -> Path:
     return (project / database.path).resolve()
 
 
-def chat(project: Path = PROJECT_DIR) -> int:
+def chat(project: Path = PROJECT_DIR, inspect_port: int | None = None) -> int:
     """Sync the table metadata, then open the nao chat (web UI) on the warehouse.
 
-    Blocks until the chat server stops (Ctrl-C). Raises NotReady without an LLM key or a warehouse.
+    With `inspect_port`, nao reaches the model through the context inspector's logging proxy on that port, which
+    logs every request into inspect/ (read it with `demo inspect`). Blocks until the chat server stops (Ctrl-C).
+    Raises NotReady without an LLM key or a warehouse.
     """
     route = llm_route()
     path = warehouse_path(project)
@@ -95,4 +97,14 @@ def chat(project: Path = PROJECT_DIR) -> int:
     print(f"Analytics agent: {route.describe()}", flush=True)
     port = int(os.environ.get("SERVER_PORT", CHAT_PORT))
     env = {**route.nao_env(), **app_db_env(CHAT_DB), **trusted_origins_env(port)}
-    return nao("chat", project=project, check=False, env=env)
+    if inspect_port is None:
+        return nao("chat", project=project, check=False, env=env)
+    try:
+        proxy = inspector.Proxy(env["COMPASS_LLM_BASE_URL"], inspector.LOG_DIR, port=inspect_port)
+    except OSError as problem:
+        raise NotReady(f"Can't start the context inspector on port {inspect_port} ({problem.strerror}). "
+                       "Pick another with --inspect-port.") from None
+    with proxy:
+        print(f"Context inspector: logging every request to {inspector.LOG_DIR}; read it with `uv run demo inspect`.",
+              flush=True)
+        return nao("chat", project=project, check=False, env={**env, "COMPASS_LLM_BASE_URL": proxy.base_url})

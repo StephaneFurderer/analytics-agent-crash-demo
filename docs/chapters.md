@@ -11,19 +11,16 @@ warehouse and the Context layer to it (see the README).
 | Ch | Tag |
 |---|---|
 | 1 | `ch1-legacy-dashboard` |
-| 2 | `ch2-raw-schema` |
-| 3 | `ch3-rules` |
-| 4 | `ch4-business-glossary` |
-| 5 | `ch5-expert-judgment` |
-| 6 | `ch6-metric-layer` |
-| 7 | `ch7-trust` |
+| 2 | `ch2-nao-setup` |
+
+Later chapters are planned one at a time, each once the previous one is tagged, and their tags are named then.
 
 Re-cut a tag under the same name; never leave an old and a new tag for one Chapter side by side.
 
 ## Annotation convention
 
 The tag message is what a follower reads instead of watching the video. `demo chapter N` prints it after the jump,
-and `git tag -n99 ch3-rules` or `git show ch3-rules` shows it at any time. Use this shape:
+and `git tag -n99 ch2-nao-setup` or `git show ch2-nao-setup` shows it at any time. Use this shape:
 
 ```
 Chapter N: <title>
@@ -34,7 +31,7 @@ What this chapter adds:
 
 Accuracy matrix (Working set, correct on all 3 runs):
 
-| Tier       | Ch2 | Ch3 | ... | ChN |
+| Tier       | Ch3 | Ch4 | ... | ChN |
 |------------|-----|-----|-----|-----|
 | Lookup     |  x% |  x% |     |  x% |
 | Definition |  x% |  x% |     |  x% |
@@ -45,14 +42,15 @@ Benchmark: <date>, <model>, <cost reported by nao test>
 ```
 
 - The title matches the chapter table in the README.
-- The matrix comes from `uv run demo report` for that chapter (Chapter 1 has no agent, so no matrix).
+- The matrix comes from `uv run demo report` for that chapter. Chapters 1 and 2 have none: Chapter 1 has no agent,
+  and measuring starts in Chapter 3. Their messages end with a line saying so instead.
 - Each chapter's matrix includes all earlier chapters' columns, so the latest tag carries the full story.
 
 Create a tag with the message in a file, so the table stays intact:
 
 ```sh
-git tag -a ch3-rules -F ch3.txt          # first cut
-git tag -a -f ch3-rules -F ch3.txt <sha> # re-cut (before publishing only)
+git tag -a ch2-nao-setup -F ch2.txt          # first cut
+git tag -a -f ch2-nao-setup -F ch2.txt <sha> # re-cut (before publishing only)
 ```
 
 ## Tag policy

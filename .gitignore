@@ -23,5 +23,5 @@ nao/tests/_run/
 
 # macOS Finder metadata: untracked, it would block `demo chapter N`
 .DS_Store
-# What nao sends to the model (`demo chat --inspect`): request bodies, never the key.
+# One page per question from `demo chat --inspect`: what nao sent to the model, never the key.
 inspect/

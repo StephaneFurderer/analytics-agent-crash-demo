@@ -58,6 +58,18 @@ _Avoid_: Scorecard, leaderboard
 Everything an agent reads besides the raw data: **Rules**, table annotations, the **Business glossary** and the **Metric layer**. It is a lasting asset, not something set up once for a single agent.
 _Avoid_: Prompt, semantic model, knowledge base
 
+**Built-in context**:
+What the **Analytics agent** gets from nao itself, before anyone writes context. nao's generic instructions and its tools are **Upfront context**. The table metadata nao syncs from the warehouse is **Retrieved context**. It is not part of the **Context layer**.
+_Avoid_: Default context, base prompt
+
+**Upfront context**:
+What the **Analytics agent** is sent with every question, before it does anything. It is kept short, and it points to the **Retrieved context**, as a skill's one-line description points to its full text.
+_Avoid_: System prompt, static context, preloaded context
+
+**Retrieved context**:
+What the **Analytics agent** reads only when it decides it needs it, by following a pointer in the **Upfront context**. It costs nothing until it is read, and it may never be read.
+_Avoid_: RAG, dynamic context, lazy context
+
 **Rules**:
 Standing instructions the **Analytics agent** receives with every question.
 _Avoid_: System prompt, guardrails

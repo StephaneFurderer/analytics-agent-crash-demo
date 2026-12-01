@@ -5,11 +5,13 @@ Commands:
 - `reset`: rebuild the warehouse from scratch with the seeded generator
 - `dashboard`: open the Legacy dashboard (Streamlit)
 - `studio`: query the warehouse and the Metric layer in DuckDB's browser UI
+- `clean`: remove the local nao and chat state for a clean start (keeps the inspector's pages)
 - `chapter N`: jump to a Chapter's tag and reset the warehouse and Context layer to it
+- `sync`: write the table metadata nao reads (nao/databases/), from the warehouse
+- `chat`: open the Analytics agent (nao chat; needs an LLM key, see `secret check`); `--inspect` writes one page per
+  question showing what nao sent to the model, in inspect/<chapter tag>/
 - `secret check [NAME...]` / `secret run [--name NAME]... -- CMD`: the agents' secrets tool. Shows which LLM route
   and which source (shell, .env, Infisical) each secret comes from, or runs CMD with them injected. Never prints values.
-
-The Analytics agent (nao) and its commands come in Chapter 2.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-from compass import chapters, keys, studio, warehouse
+from compass import agent, chapters, clean, inspector, keys, studio, warehouse
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -48,6 +50,17 @@ def main(argv: list[str] | None = None) -> int:
     chapter.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
     chapter.add_argument("--path", type=Path, help="warehouse file (default: <repo>/warehouse/compass.duckdb)")
 
+    clean_cmd = commands.add_parser("clean", help="remove the local nao and chat state for a clean start")
+    clean_cmd.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
+
+    commands.add_parser("sync", help="write the table metadata nao reads, from the warehouse (no key needed)")
+
+    chat = commands.add_parser("chat", help="open the Analytics agent's nao chat (needs an LLM key)")
+    chat.add_argument("--inspect", action="store_true",
+                      help="write one page per question showing what nao sent to the model, in inspect/")
+    chat.add_argument("--inspect-port", type=int, default=inspector.DEFAULT_PORT,
+                      help=f"the inspector proxy's local port (default: {inspector.DEFAULT_PORT})")
+
     secret = commands.add_parser("secret", help="check or inject secrets (shell, .env, Infisical) without printing them")
     secret_commands = secret.add_subparsers(dest="secret_command", required=True)
     check = secret_commands.add_parser("check", help="show the LLM route and where each secret comes from")
@@ -62,6 +75,21 @@ def main(argv: list[str] | None = None) -> int:
         return _secret(args)
     if args.command == "setup":
         return _setup(args.path)
+    if args.command == "chat":
+        try:
+            return agent.chat(inspect_port=args.inspect_port if args.inspect else None)
+        except agent.NotReady as problem:
+            print(problem, file=sys.stderr)
+            return 1
+    if args.command == "sync":
+        if not agent.warehouse_path().exists():
+            print("No warehouse yet. Run `uv run demo reset` first.", file=sys.stderr)
+            return 1
+        agent.sync()
+        print(f"Table metadata written to {agent.PROJECT_DIR.relative_to(agent.REPO_ROOT) / 'databases'}/")
+        return 0
+    if args.command == "clean":
+        return _clean(args.repo)
     if args.command == "reset":
         path = warehouse.reset(args.path, seed=args.seed)
         print(f"Warehouse rebuilt from seed {args.seed}: {path}")
@@ -94,6 +122,21 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Now on {tag}; warehouse rebuilt at {path}.\n\n{annotation}")
         return 0
     return 2
+
+
+def _clean(repo: Path) -> int:
+    removed, untracked = clean.clean(repo)
+    print("Removed:" if removed else "Already clean.")
+    for name in removed:
+        print(f"  {name}/  {clean.STATE[name]}")
+    if (repo / clean.KEPT).exists():
+        print(f"Kept {clean.KEPT}/ (the pages `demo chat --inspect` wrote).")
+    if untracked:
+        print("Kept, as git doesn't track them (your own context work, or files the agent wrote):")
+        print("".join(f"  {name}\n" for name in untracked), end="")
+        print("Delete them yourself, or use `uv run demo chapter N --force`.")
+    print("Next: uv run demo reset")
+    return 0
 
 
 def _secret(args: argparse.Namespace) -> int:
@@ -140,7 +183,7 @@ def _setup(path: Path) -> int:
     warehouse.reset(path)
     print(f"Warehouse built from seed {warehouse.DEFAULT_SEED}: {path}")
     try:
-        print(f"LLM key found: {keys.llm_route().describe()}. The Analytics agent (Chapter 2 on) will use it.")
+        print(f"LLM key found: {keys.llm_route().describe()}. The Analytics agent can run.")
     except keys.NoKey as problem:
         print(f"Chapter 1 works without an LLM key; the Analytics agent (Chapter 2 on) needs one.\n{problem}")
     return 0

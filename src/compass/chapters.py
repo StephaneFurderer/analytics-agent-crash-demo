@@ -27,6 +27,8 @@ def pattern(chapter: int) -> str:
 
 def find_tag(repo: Path, chapter: int) -> str:
     """The one annotated tag for `chapter`; refuse if there are none or several."""
+    if chapter == 0:
+        raise ChapterError("Chapter 0 (Setup) is now part of Chapter 1. Run `uv run demo chapter 1`.")
     matches = _annotated_tags(repo, pattern(chapter))
     if not matches:
         available = ", ".join(_annotated_tags(repo, "ch*-*")) or "none"

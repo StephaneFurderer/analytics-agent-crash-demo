@@ -52,7 +52,7 @@ The demo shows actuarial leaders, and hands-on actuaries following along, how to
 
 ## Open (to resume)
 
-- None. The design is confirmed and the ADRs are written in `docs/adr/` (0001–0003). Next step: build, starting from Ch0.
+- None. The design is confirmed and the ADRs are written in `docs/adr/` (0001–0003). Next step: build, starting from setup (since merged into Ch1).
 
 ## Facts gathered
 

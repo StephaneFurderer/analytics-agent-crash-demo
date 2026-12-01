@@ -1,6 +1,6 @@
 # Phase one: setup and architecture decisions
 
-Phase one is everything you do before the Analytics agent answers its first question (Chapters 0 to 2). First you
+Phase one is everything you do before the Analytics agent answers its first question (Chapters 1 and 2). First you
 work through the setup checklist, then the decision questions. Each question gives the options and the demo's
 default. You can keep the default, but write down why. The benchmark from Chapter 2 on is how you find out whether
 your choices were good.

@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     studio_cmd.add_argument("--port", type=int, default=studio.DEFAULT_PORT, help="local port (default: 4213)")
 
     chapter = commands.add_parser("chapter", help="jump to a Chapter and reset to its state")
-    chapter.add_argument("number", type=int, help="chapter number (0-7)")
+    chapter.add_argument("number", type=int, help="chapter number (1-7)")
     chapter.add_argument("--force", action="store_true", help="discard local changes before jumping")
     chapter.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
     chapter.add_argument("--path", type=Path, help="warehouse file (default: <repo>/warehouse/compass.duckdb)")
@@ -208,7 +208,7 @@ def _setup(path: Path) -> int:
     try:
         print(f"LLM key found: {keys.llm_route().describe()}. The Analytics agent and the benchmark can run.")
     except keys.NoKey as problem:
-        print(f"Chapters 0-1 work without an LLM key; the Analytics agent (Chapter 2 on) needs one.\n{problem}")
+        print(f"Chapter 1 works without an LLM key; the Analytics agent (Chapter 2 on) needs one.\n{problem}")
     return 0
 
 

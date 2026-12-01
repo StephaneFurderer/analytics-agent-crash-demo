@@ -105,3 +105,14 @@ def test_chapter_ignores_lightweight_tags(repo, tmp_path, capsys):
     assert cli.main(["chapter", "4", "--repo", str(repo), "--path", str(tmp_path / "w.duckdb")]) == 1
 
     assert "ch4-*" in capsys.readouterr().err
+
+
+def test_chapter_0_points_to_chapter_1_which_now_holds_setup(repo, tmp_path, capsys):
+    head = git(repo, "rev-parse", "HEAD")
+
+    assert cli.main(["chapter", "0", "--repo", str(repo), "--path", str(tmp_path / "w.duckdb")]) == 1
+
+    err = capsys.readouterr().err
+    assert "Chapter 1" in err and "uv run demo chapter 1" in err
+    assert "No annotated tag" not in err
+    assert git(repo, "rev-parse", "HEAD") == head

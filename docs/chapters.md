@@ -10,7 +10,6 @@ warehouse and the Context layer to it (see the README).
 
 | Ch | Tag |
 |---|---|
-| 0 | `ch0-setup` |
 | 1 | `ch1-legacy-dashboard` |
 | 2 | `ch2-raw-schema` |
 | 3 | `ch3-rules` |
@@ -46,7 +45,7 @@ Benchmark: <date>, <model>, <cost reported by nao test>
 ```
 
 - The title matches the chapter table in the README.
-- The matrix comes from `uv run demo report` for that chapter (Chapters 0 and 1 have no agent, so no matrix).
+- The matrix comes from `uv run demo report` for that chapter (Chapter 1 has no agent, so no matrix).
 - Each chapter's matrix includes all earlier chapters' columns, so the latest tag carries the full story.
 
 Create a tag with the message in a file, so the table stays intact:

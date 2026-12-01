@@ -47,8 +47,8 @@ OpenRouter fails, set `COMPASS_LLM_PROVIDER=anthropic` (or `openrouter`) to forc
 uv run demo secret check      # which route and which source; never prints the key
 ```
 
-Create a key at <https://console.anthropic.com/> or <https://openrouter.ai/keys>. Chapters 0 and 1 (warehouse and
-dashboard) do not need one. Never commit it.
+Create a key at <https://console.anthropic.com/> or <https://openrouter.ai/keys>. Chapter 1 (setup, warehouse and
+dashboard) does not need one. Never commit it.
 
 ## Commands
 
@@ -76,8 +76,7 @@ Accuracy matrix: read it with `git show <tag>`.
 
 | Ch | Tag | Content | Context layer |
 |---|---|---|---|
-| 0 | `ch0-setup` | Setup | none |
-| 1 | `ch1-legacy-dashboard` | The Legacy dashboard and the pain point | none |
+| 1 | `ch1-legacy-dashboard` | Setup, the Legacy dashboard and the pain point | none |
 | 2 | `ch2-raw-schema` | Agent on the raw schema | synced table metadata only |
 | 3 | `ch3-rules` | Plus Rules and annotations | Rules, per-table annotations |
 | 4 | `ch4-business-glossary` | Plus the Business glossary | the Business glossary as a context document |

@@ -122,7 +122,9 @@ uv run demo inspect           # the latest request, in three parts with their si
 
 `--inspect` starts a logging proxy on `127.0.0.1:8787` and points nao at it. The proxy forwards every request unchanged
 to Anthropic or OpenRouter, streams the answer back, and saves each request body as a JSON file in `inspect/`
-(git-ignored). It strips the key: no file and no output ever contains it. `demo inspect` splits a request into
+(git-ignored), plus a readable Markdown file per request (`inspect/<time>.md`, everything in full), and prints one line
+per request in the terminal with that file's name. It strips the key: no file and no output ever contains it.
+Each Markdown file, and `demo inspect` on screen, splits a request into
 
 1. the **system prompt**: nao's own instructions,
 2. the **tool definitions**: name and description (`--full` adds each input schema),

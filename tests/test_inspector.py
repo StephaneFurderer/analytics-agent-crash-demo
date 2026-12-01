@@ -126,8 +126,8 @@ def test_the_key_is_never_logged_nor_shown(upstream, log_dir, headers, capsys):
     leaky = {**MESSAGES_REQUEST, "messages": [{"role": "user", "content": f"my key is {KEY}"}]}
     ask(upstream, log_dir, headers, body=leaky)
 
-    [logged] = log_dir.iterdir()
-    assert KEY not in logged.read_text()
+    for logged in log_dir.iterdir():  # the JSON and its Markdown page
+        assert KEY not in logged.read_text()
     assert upstream.requests[0][1].get("x-api-key", upstream.requests[0][1].get("Authorization", "")).endswith(KEY)
 
     for args in (["inspect"], ["inspect", "--all"], ["inspect", "--full"], ["inspect", "--html"]):
@@ -212,3 +212,18 @@ def test_a_chunked_request_body_is_forwarded_whole(upstream, log_dir):
         conn.getresponse().read()
 
     assert json.loads(upstream.requests[0][2]) == MESSAGES_REQUEST
+
+
+def test_each_request_is_also_written_as_a_readable_markdown_file(upstream, log_dir, capsys):
+    ask(upstream, log_dir, {"x-api-key": KEY})
+
+    [page] = log_dir.glob("*.md")
+    text = page.read_text()
+    system, tools, messages = (text.index(h) for h in ("## 1. System prompt", "## 2. Tools", "## 3. Messages"))
+    assert system < tools < messages
+    assert "You are nao. Tables: policies, claims." in text[system:tools]
+    assert "execute_sql" in text[tools:messages] and "sql_query" in text[tools:messages]  # the file has it all
+    assert "[[812]]" in text[messages:] and "1,234" in text
+    assert KEY not in text
+    # The terminal says where each request went, as the chat runs.
+    assert page.name in capsys.readouterr().out

@@ -3,7 +3,8 @@
 `Proxy` is a local logging proxy on 127.0.0.1. `demo chat --inspect` points nao's base URL at it. It accepts any
 request on any path, forwards it unchanged to the Route's real base URL (same path, so the `/v1` difference between
 Anthropic and OpenRouter still works), streams the response back as it arrives (SSE), and logs each request body,
-with the response's token usage, as one JSON file in `inspect/` (git-ignored). The key never reaches a log: the
+with the response's token usage, as one JSON file in `inspect/` (git-ignored), plus a readable Markdown file for each
+Messages request, and prints one line per request with the file's name. The key never reaches a log: the
 `x-api-key` and `authorization` headers are not logged, and their values are scrubbed from anything that is.
 The one change to a forwarded request: `Accept-Encoding: identity`, so the proxy can read the usage it logs.
 
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import http.client
 import json
+import re
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -77,6 +79,13 @@ class Proxy:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         path = self.log_dir / f"{stamp}-{number:04d}.json"
         path.write_text(text)
+        scrubbed = json.loads(text)  # the Markdown is built from the scrubbed record, so it can't hold the key either
+        line = f"[inspect] {record['method']} {record['path']} -> {record['status']}"
+        if _is_messages(path):
+            page = path.with_suffix(".md")
+            page.write_text(markdown(scrubbed))
+            line += f"  {page.relative_to(self.log_dir.parent)}{_tokens(scrubbed, '  ')}"
+        print(line, flush=True)
         return path
 
 
@@ -300,6 +309,31 @@ def html_page(record: dict, full: bool = False) -> str:
     title = escape(f"{record.get('time')} {record.get('path')}{_tokens(record, ', ')}")
     return (f"<!doctype html><meta charset=utf-8><title>What nao sends: {title}</title><style>{_CSS}</style>"
             f"<h1>What nao sends to the model</h1><p>{title}</p>{''.join(sections)}")
+
+
+def markdown(record: dict) -> str:
+    """The whole request as a Markdown file, written next to its JSON as it is captured: every part in full,
+    tool schemas included, so it reads on its own in an editor."""
+    out = ["# What nao sent to the model", "",
+           f"- **time**: {record.get('time')}", f"- **endpoint**: {record.get('method')} {record.get('path')}",
+           f"- **status**: {record.get('status')}", f"- **model**: {_model(record)}"]
+    if tokens := _tokens(record, ""):
+        out.append(tokens.replace("input tokens ", "- **input tokens**: ", 1))
+    for number, part in enumerate(parts(record, full=True), 1):
+        count = f"{len(part.items)}, " if part.title != "System prompt" else ""
+        out += ["", f"## {number}. {part.title} ({count}{part.size:,} chars)"]
+        for item in part.items:
+            if item.label:
+                out += ["", f"### {item.label} ({item.size:,} chars)"]
+            out += ["", _fenced(item.text)]
+    return "\n".join(out) + "\n"
+
+
+def _fenced(text: str) -> str:
+    """`text` in a code fence longer than any backtick run inside it, so its own Markdown can't break out."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}text\n{text}\n{fence}"
 
 
 _CSS = ("body{font:16px/1.5 system-ui,sans-serif;max-width:70rem;margin:2rem auto;padding:0 1rem}"

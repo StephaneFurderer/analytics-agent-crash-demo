@@ -16,8 +16,9 @@ your choices were good.
 | 5 | Choose an LLM provider and get a key | questions A1 to A3 below | you have one key |
 | 6 | Store the key | shell, `.env` (copy `.env.example`) or Infisical | `uv run demo secret check` shows a route |
 | 7 | Set a spending cap | Anthropic or OpenRouter console | a monthly limit is set |
-| 8 | Open the agent and ask one simple question | `uv run demo chat`, e.g. "How many policies were sold in 2025?" | it answers from the warehouse |
-| 9 | Record the baseline (it costs money) | `uv run demo benchmark --chapter 2`, then `uv run demo report` | `benchmark-results/accuracy_matrix.md` has a Ch2 row |
+| 8 | Install the agent (Chapter 2) | `uv add "nao-core[anthropic,duckdb]"` | `uv run nao --help` works |
+| 9 | Open the agent and ask one simple question | `uv run demo chat`, e.g. "How many policies were sold in 2025?" | it answers from the warehouse |
+| 10 | Record the baseline (it costs money) | `uv run demo benchmark --chapter 2`, then `uv run demo report` | `benchmark-results/accuracy_matrix.md` has a Ch2 row |
 
 ## 2. Decision questions
 

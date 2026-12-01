@@ -57,6 +57,10 @@ def main(argv: list[str] | None = None) -> int:
                        help="which questions to run (default: working)")
     bench.add_argument("--chapter", type=int,
                        help="the Chapter this run is for (default: the Chapter tag checked out)")
+    bench.add_argument("--runs", type=int, default=benchmark.RUNS,
+                       help=f"runs per question (default: {benchmark.RUNS}); fewer makes a trial run")
+    bench.add_argument("--only", action="append", default=[], metavar="NAME",
+                       help="run only this question (repeatable); makes a trial run")
     bench.add_argument("--project", type=Path, default=agent.PROJECT_DIR, help=argparse.SUPPRESS)
     bench.add_argument("--results", type=Path, default=benchmark.RESULTS_DIR, help="where runs are archived")
 
@@ -85,8 +89,12 @@ def main(argv: list[str] | None = None) -> int:
         return _secret(args)
     if args.command == "benchmark":
         try:
-            archived = benchmark.run(args.set_name, args.chapter, project=args.project, results_dir=args.results)
+            archived = benchmark.run(args.set_name, args.chapter, runs=args.runs, only=args.only,
+                                     project=args.project, results_dir=args.results)
             print(f"\nRun archived: {archived}")
+            if benchmark.is_trial(args.runs, args.only):
+                print("Trial run: not in the Accuracy matrix, and Exploratory trials are not judged.")
+                return 0
             if args.set_name == "exploratory":
                 chapter = int(archived.parent.parent.name.removeprefix("ch"))
                 print(f"Judged: {exploratory.judge_chapter(chapter, args.results, args.project / 'tests')}")

@@ -84,3 +84,33 @@ def test_the_staged_reference_answers_are_the_metric_layers_answers_on_the_bare_
 
 def _sorted(frame):
     return frame.sort_values(list(frame.columns)).reset_index(drop=True)
+
+
+def test_a_run_with_fewer_runs_or_some_questions_is_a_trial():
+    assert not benchmark.is_trial(benchmark.RUNS, [])
+    assert benchmark.is_trial(1, [])
+    assert benchmark.is_trial(benchmark.RUNS, ["lookup_policy_count_2025"])
+
+
+def test_demo_benchmark_refuses_an_unknown_question_before_starting_anything(monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+    assert cli.main(["benchmark", "--chapter", "2", "--only", "no_such_question"]) == 1
+
+    err = capsys.readouterr().err
+    assert "Not in the Working set: no_such_question" in err
+    assert "lookup_policy_count_2025" in err
+
+
+def test_demo_benchmark_refuses_zero_runs(capsys):
+    assert cli.main(["benchmark", "--chapter", "2", "--runs", "0"]) == 1
+    assert "--runs" in capsys.readouterr().err
+
+
+def test_only_stages_just_the_named_questions(full_warehouse, tmp_path):
+    project = tmp_path / "nao"
+    shutil.copytree(agent.PROJECT_DIR / "tests" / "working", project / "tests" / "working")
+
+    selection = benchmark.stage("working", project, full_warehouse, only=["lookup_policy_count_2025"])
+
+    assert set(benchmark.questions(project / "tests" / selection)) == {"lookup_policy_count_2025"}

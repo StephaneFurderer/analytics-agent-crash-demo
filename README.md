@@ -59,6 +59,7 @@ dashboard) does not need one. Never commit it.
 | `uv run demo dashboard` | Open the Legacy dashboard in your browser | no |
 | `uv run demo studio` | Query the warehouse in DuckDB's browser UI, with the Metric layer (`metric_*` views) applied; read-only | no |
 | `uv run demo chapter N` | Jump to Chapter N (see below) | no |
+| `uv run demo clean` | Remove the local nao state for a clean start: chat history (`.nao-app/`), `inspect/`, synced metadata, test scratch. Keeps `benchmark-results/` unless `--results`. Never use `nao init` for this: it writes the key into `nao_config.yaml` | no |
 | `uv run demo chat` | Open the Analytics agent (nao chat) | yes |
 | `uv run demo chat --inspect` | The same, logging each request nao sends to the model into `inspect/` (see below); `--inspect-port N` (default 8787) | yes |
 | `uv run demo inspect` | Show the latest captured request: system prompt, tools, messages, with sizes; `--all` to list, `N` to pick one, `--full` for tool schemas, `--html` for a page | no |
@@ -133,7 +134,7 @@ Each Markdown file, and `demo inspect` on screen, splits a request into
 with the size of each part and the input tokens the provider reported (cached and uncached). Look for the synced
 table descriptions: they are the part `nao sync` added; the rest is what nao provides from the start. `--html` also writes
 the view as a page next to the JSON file, easier to scroll on screen. Only Messages requests are shown; anything else
-nao calls is forwarded and logged too. Delete `inspect/` to start over.
+nao calls is forwarded and logged too. `uv run demo clean` empties `inspect/` (and the rest of the local nao state).
 
 ## Benchmark and the Accuracy matrix
 

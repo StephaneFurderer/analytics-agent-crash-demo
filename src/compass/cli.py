@@ -5,6 +5,7 @@ Commands:
 - `reset`: rebuild the warehouse from scratch with the seeded generator
 - `dashboard`: open the Legacy dashboard (Streamlit)
 - `studio`: query the warehouse and the Metric layer in DuckDB's browser UI
+- `clean`: remove the local nao, chat and inspector state for a clean start (`--results`: benchmark results too)
 - `chapter N`: jump to a Chapter's tag and reset the warehouse and Context layer to it
 - `chat`: open the Analytics agent (nao chat; needs an LLM key, see `secret check`); `--inspect` logs what nao sends
 - `inspect`: show a request `chat --inspect` captured: system prompt, tools and messages, with sizes
@@ -25,7 +26,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-from compass import agent, benchmark, chapters, exploratory, inspector, keys, studio, warehouse
+from compass import agent, benchmark, chapters, clean, exploratory, inspector, keys, studio, warehouse
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,6 +52,10 @@ def main(argv: list[str] | None = None) -> int:
     chapter.add_argument("--force", action="store_true", help="discard local changes before jumping")
     chapter.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
     chapter.add_argument("--path", type=Path, help="warehouse file (default: <repo>/warehouse/compass.duckdb)")
+
+    clean_cmd = commands.add_parser("clean", help="remove the local nao, chat and inspector state for a clean start")
+    clean_cmd.add_argument("--results", action="store_true", help="also remove the benchmark results")
+    clean_cmd.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
 
     chat = commands.add_parser("chat", help="open the Analytics agent's nao chat (needs an LLM key)")
     chat.add_argument("--inspect", action="store_true",
@@ -144,6 +149,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     if args.command == "inspect":
         return _inspect(args)
+    if args.command == "clean":
+        return _clean(args.repo, args.results)
     if args.command == "reset":
         path = warehouse.reset(args.path, seed=args.seed)
         print(f"Warehouse rebuilt from seed {args.seed}: {path}")
@@ -176,6 +183,22 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Now on {tag}; warehouse rebuilt at {path}.\n\n{annotation}")
         return 0
     return 2
+
+
+def _clean(repo: Path, results: bool) -> int:
+    removed, untracked = clean.clean(repo, results=results)
+    print("Removed:" if removed else "Already clean.")
+    for name in removed:
+        description = clean.STATE.get(name, "archived benchmark runs and the Accuracy matrix")
+        print(f"  {name}/  {description}")
+    if not results and (repo / clean.RESULTS).exists():
+        print(f"Kept {clean.RESULTS}/ (your benchmark runs); add --results to remove it too.")
+    if untracked:
+        print("Kept, as git doesn't track them (your own context work, or files the agent wrote):")
+        print("".join(f"  {name}\n" for name in untracked), end="")
+        print("Delete them yourself, or use `uv run demo chapter N --force`.")
+    print("Next: uv run demo reset")
+    return 0
 
 
 def _inspect(args: argparse.Namespace) -> int:

@@ -1,0 +1,34 @@
+# The Analytics agent's nao project. Run it with `uv run demo chat`.
+#
+# Chapter 2: the agent sees the raw schema through nao's automatic sync only.
+# The warehouse file holds the base tables only: the Metric layer is applied per
+# connection by the dashboard and the benchmark (ADR 0005) until it becomes part
+# of the Context layer in Chapter 6. The metric_* exclude is a second guard.
+#
+# Claude Opus 5.5 through the Anthropic Messages API. `demo` (src/compass/keys.py) fills in the key and
+# base URL from the first key it finds: an Anthropic key goes direct, an OpenRouter key goes through
+# OpenRouter's Anthropic-compatible endpoint. Provider and model stay literal: nao's server reads this
+# file raw and only resolves env() in api_key and base_url. The key is never written here. Run nao
+# through `uv run demo chat`, `uv run demo benchmark` or `uv run demo secret run -- nao ...`.
+# Do NOT run `nao init` in this folder: it rewrites this file with the key inlined.
+project_name: compass-analytics-agent
+databases:
+  - type: duckdb
+    name: warehouse
+    path: ../warehouse/compass.duckdb
+    templates: [columns, preview]
+    exclude: ["*.metric_*"]
+llm:
+  providers:
+    - provider: anthropic
+      api_key: "{{ env('COMPASS_LLM_API_KEY') }}"
+      base_url: "{{ env('COMPASS_LLM_BASE_URL') }}"
+      models:
+        - id: claude-opus-5-5
+          default: true
+# The benchmark (`uv run demo benchmark`): each Benchmark question in tests/ is asked k times;
+# `demo report` counts it correct only if all k runs pass.
+test:
+  models: [anthropic:claude-opus-5-5]
+  k: 3
+  threads: 1

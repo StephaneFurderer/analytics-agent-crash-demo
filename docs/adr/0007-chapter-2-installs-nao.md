@@ -2,11 +2,13 @@
 
 A follower at `ch1-legacy-dashboard` has the warehouse, the Metric layer, the Legacy dashboard and `demo secret`, but no nao: no `nao-core` dependency, no `nao/` project, and none of the agent's code or commands. Chapter 2 (`ch2-nao-setup`) adds nao with the setup, sync, chat, inspect and clean pieces only: the `nao-core[anthropic,duckdb]` dependency (what `uv add "nao-core[anthropic,duckdb]"` writes), `nao/nao_config.yaml`, and `demo sync`, `demo chat [--inspect]` and `demo clean`. So `git diff ch1-legacy-dashboard ch2-nao-setup` shows exactly what installing the agent brings. On camera, Chapter 2 jumps to its tag and shows the line `uv add` wrote rather than typing it: at Chapter 1 the commands that use nao don't exist yet, and a changed lockfile would block the jump.
 
-The benchmark material (the `benchmark`, `judge` and `report` commands, the Benchmark and Exploratory questions in `nao/tests/`, `nao/.naoignore`, `demo clean --results`) comes back with Chapter 3, which is about measuring the agent.
+Chapter 3 (`ch3-accuracy`), which is about measuring the agent, brings back only part of the benchmark material: the `benchmark` and `report` commands, `nao/.naoignore` and four Benchmark questions in `nao/tests/` (`lookup_booking_count_2025`, `lookup_policy_count_2025`, `definition_ae_2025`, `judgment_ae_by_region_2026`), run 3 times each. The `judge` command, the Exploratory questions, the Held-out set and the other Working-set questions stay parked on `parked/ch3-benchmark`: running the full set on camera costs too much, and a small hand-picked set is enough to show how to start a benchmark.
 
 The Chapter 1 cut is a commit on `main` that removes the agent. It is put back across two chapters, by ordinary commits, not by one revert commit and not by rewriting the history before the Chapter 1 tag.
 
 *Amended 2026-12-01, before anything was published: Chapter 2 was first planned to restore everything at once and was named `ch2-raw-schema`.*
+
+*Amended 2026-12-02, before Chapter 3 was built: Chapter 3 was first planned to bring back all the benchmark material, `judge` and the Exploratory questions included.*
 
 ## Considered options
 

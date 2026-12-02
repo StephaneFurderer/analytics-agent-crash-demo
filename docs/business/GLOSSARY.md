@@ -60,6 +60,14 @@ _Avoid_: Exposure premium
 **Ultimate** losses divided by **Earned premium** on a **Commercial premium** basis.
 _Avoid_: Claims ratio, burning cost
 
+**Frequency**:
+**Ultimate** claims per earned **Policy**, where each Policy counts for the share of its term earned by the **Valuation date**.
+_Avoid_: Claim rate, incidence
+
+**Severity**:
+**Ultimate** losses per Ultimate claim.
+_Avoid_: Average claim, claim size
+
 **Drift**:
 A lasting change in **Actual** experience that the **Pricing basis** does not reflect. It shows up as **A/E** moving away from 1.
 _Avoid_: Dislocation, deterioration

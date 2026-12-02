@@ -55,7 +55,7 @@ _Avoid_: Scorecard, leaderboard
 ### Context
 
 **Context layer**:
-Everything an agent reads besides the raw data: **Rules**, table annotations, the **Business glossary** and the **Metric layer**. It is a lasting asset, not something set up once for a single agent.
+Everything an agent reads besides the raw data: **Rules**, **Table annotations**, the **Business glossary**, **Skills** and the **Metric layer**. It is a lasting asset, not something set up once for a single agent.
 _Avoid_: Prompt, semantic model, knowledge base
 
 **Built-in context**:
@@ -73,6 +73,14 @@ _Avoid_: RAG, dynamic context, lazy context
 **Rules**:
 Standing instructions the **Analytics agent** receives with every question.
 _Avoid_: System prompt, guardrails
+
+**Table annotation**:
+A note written by people about one warehouse table, telling the **Analytics agent** what its columns and rows cannot show, such as where the data stops. It is **Retrieved context**.
+_Avoid_: Table description, metadata, comment
+
+**Skill**:
+A written method for one kind of analysis, which the **Analytics agent** reads only when a question calls for it. It is **Retrieved context**, so it can be long without being sent with every question.
+_Avoid_: Playbook, template, prompt
 
 **Business glossary**:
 The actuarial definitions the department has agreed on, written for agents and people to read. It is part of the **Context layer**.

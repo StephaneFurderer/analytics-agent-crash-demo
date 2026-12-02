@@ -5,11 +5,15 @@ Commands:
 - `reset`: rebuild the warehouse from scratch with the seeded generator
 - `dashboard`: open the Legacy dashboard (Streamlit)
 - `studio`: query the warehouse and the Metric layer in DuckDB's browser UI
-- `clean`: remove the local nao and chat state for a clean start (keeps the inspector's pages)
+- `clean`: remove the local nao and chat state for a clean start (keeps the inspector's pages and, unless
+  `--results`, the archived benchmark runs)
 - `chapter N`: jump to a Chapter's tag and reset the warehouse and Context layer to it
 - `sync`: write the table metadata nao reads (nao/databases/), from the warehouse
 - `chat`: open the Analytics agent (nao chat; needs an LLM key, see `secret check`); `--inspect` writes one page per
   question showing what nao sent to the model, in inspect/<chapter tag>/
+- `benchmark`: ask the Benchmark questions with nao test, 3 runs each, and archive the run under its Chapter
+  (costs API money)
+- `report`: turn the archived runs into the Accuracy matrix (Markdown and a chart)
 - `secret check [NAME...]` / `secret run [--name NAME]... -- CMD`: the agents' secrets tool. Shows which LLM route
   and which source (shell, .env, Infisical) each secret comes from, or runs CMD with them injected. Never prints values.
 """
@@ -23,7 +27,7 @@ import sys
 from importlib import resources
 from pathlib import Path
 
-from compass import agent, chapters, clean, inspector, keys, studio, warehouse
+from compass import agent, benchmark, chapters, clean, inspector, keys, studio, warehouse
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -45,13 +49,14 @@ def main(argv: list[str] | None = None) -> int:
     studio_cmd.add_argument("--port", type=int, default=studio.DEFAULT_PORT, help="local port (default: 4213)")
 
     chapter = commands.add_parser("chapter", help="jump to a Chapter and reset to its state")
-    chapter.add_argument("number", type=int, help="chapter number (1-7)")
+    chapter.add_argument("number", type=int, help="chapter number (1-5)")
     chapter.add_argument("--force", action="store_true", help="discard local changes before jumping")
     chapter.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
     chapter.add_argument("--path", type=Path, help="warehouse file (default: <repo>/warehouse/compass.duckdb)")
 
     clean_cmd = commands.add_parser("clean", help="remove the local nao and chat state for a clean start")
     clean_cmd.add_argument("--repo", type=Path, default=Path.cwd(), help="repo root (default: current directory)")
+    clean_cmd.add_argument("--results", action="store_true", help="also remove the archived benchmark runs")
 
     commands.add_parser("sync", help="write the table metadata nao reads, from the warehouse (no key needed)")
 
@@ -60,6 +65,23 @@ def main(argv: list[str] | None = None) -> int:
                       help="write one page per question showing what nao sent to the model, in inspect/")
     chat.add_argument("--inspect-port", type=int, default=inspector.DEFAULT_PORT,
                       help=f"the inspector proxy's local port (default: {inspector.DEFAULT_PORT})")
+
+    bench = commands.add_parser("benchmark", help="ask the Benchmark questions with nao test (costs API money)")
+    bench.add_argument("--set", dest="set_name", choices=list(benchmark.SETS), default="working",
+                       help="which questions to run (default: working)")
+    bench.add_argument("--chapter", type=int,
+                       help="the Chapter this run is for (default: the Chapter tag checked out)")
+    bench.add_argument("--runs", type=int, default=benchmark.RUNS,
+                       help=f"runs per question (default: {benchmark.RUNS}); fewer makes a trial run")
+    bench.add_argument("--only", action="append", default=[], metavar="NAME",
+                       help="run only this question (repeatable); makes a trial run")
+    bench.add_argument("--project", type=Path, default=agent.PROJECT_DIR, help=argparse.SUPPRESS)
+    bench.add_argument("--results", type=Path, default=benchmark.RESULTS_DIR, help="where runs are archived")
+
+    report = commands.add_parser("report", help="turn the archived benchmark runs into the Accuracy matrix")
+    report.add_argument("--results", type=Path, default=benchmark.RESULTS_DIR, help="archived benchmark runs")
+    report.add_argument("--questions", type=Path, default=benchmark.QUESTIONS_DIR, help="Benchmark questions")
+    report.add_argument("--out", type=Path, help="where to write the matrix and chart (default: --results)")
 
     secret = commands.add_parser("secret", help="check or inject secrets (shell, .env, Infisical) without printing them")
     secret_commands = secret.add_subparsers(dest="secret_command", required=True)
@@ -73,6 +95,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "secret":
         return _secret(args)
+    if args.command == "benchmark":
+        return _benchmark(args)
+    if args.command == "report":
+        return _report(args)
     if args.command == "setup":
         return _setup(args.path)
     if args.command == "chat":
@@ -89,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Table metadata written to {agent.PROJECT_DIR.relative_to(agent.REPO_ROOT) / 'databases'}/")
         return 0
     if args.command == "clean":
-        return _clean(args.repo)
+        return _clean(args.repo, args.results)
     if args.command == "reset":
         path = warehouse.reset(args.path, seed=args.seed)
         print(f"Warehouse rebuilt from seed {args.seed}: {path}")
@@ -124,13 +150,41 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
-def _clean(repo: Path) -> int:
-    removed, untracked = clean.clean(repo)
+def _benchmark(args: argparse.Namespace) -> int:
+    try:
+        archived = benchmark.run(args.set_name, args.chapter, runs=args.runs, only=args.only,
+                                 project=args.project, results_dir=args.results)
+    except (agent.NotReady, benchmark.BenchmarkError) as problem:
+        print(problem, file=sys.stderr)
+        return 1
+    print(f"\nRun archived: {archived}")
+    if benchmark.is_trial(args.runs, args.only):
+        print("Trial run: not in the Accuracy matrix.")
+        return 0
+    print("Next: uv run demo report")
+    return 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    try:
+        print(benchmark.report(args.results, args.questions, args.out), end="")
+    except benchmark.BenchmarkError as error:
+        print(error, file=sys.stderr)
+        return 1
+    out = args.out or args.results
+    print(f"\nWritten: {out / 'accuracy_matrix.md'}, {out / 'accuracy_matrix.png'}")
+    return 0
+
+
+def _clean(repo: Path, results: bool) -> int:
+    removed, untracked = clean.clean(repo, results=results)
     print("Removed:" if removed else "Already clean.")
     for name in removed:
-        print(f"  {name}/  {clean.STATE[name]}")
+        print(f"  {name}/  {clean.STATE.get(name, 'archived benchmark runs and the Accuracy matrix')}")
     if (repo / clean.KEPT).exists():
         print(f"Kept {clean.KEPT}/ (the pages `demo chat --inspect` wrote).")
+    if not results and (repo / clean.RESULTS).exists():
+        print(f"Kept {clean.RESULTS}/ (your benchmark runs); add --results to remove it too.")
     if untracked:
         print("Kept, as git doesn't track them (your own context work, or files the agent wrote):")
         print("".join(f"  {name}\n" for name in untracked), end="")

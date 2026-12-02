@@ -6,12 +6,14 @@ from compass import cli
 
 STATE = [".nao-app/chat.sqlite", "nao/databases/schema=main/columns.md", "nao/.meta/sync.json"]
 PAGES = "inspect/ch2-nao-setup/what-is-the-volume-of-bookings.html"
-COMMITTED = ["nao/nao_config.yaml", "README.md"]
+COMMITTED = ["nao/nao_config.yaml", "nao/tests/working/lookup_policy_count_2025.yml", "README.md"]
+BENCHMARK_STATE = ["nao/tests/outputs/results_20261202.json", "nao/tests/_run/working/q.yml"]
+RESULTS = "benchmark-results/ch3/working/results_20261202.json"
 
 
 def make_repo(tmp_path):
     repo = tmp_path / "repo"
-    for name in [*STATE, PAGES, *COMMITTED]:
+    for name in [*STATE, *BENCHMARK_STATE, RESULTS, PAGES, *COMMITTED]:
         (repo / name).parent.mkdir(parents=True, exist_ok=True)
         (repo / name).write_text(name)
     subprocess.run(["git", "init", "-q", str(repo)], check=True)
@@ -39,3 +41,23 @@ def test_clean_lists_files_the_agent_left_in_the_nao_project_but_keeps_them(tmp_
 
     assert (repo / "nao" / "my_rules.md").exists()
     assert "nao/my_rules.md" in capsys.readouterr().out
+
+
+def test_clean_removes_the_benchmark_scratch_but_keeps_the_archived_runs(tmp_path, capsys):
+    repo = make_repo(tmp_path)
+
+    assert cli.main(["clean", "--repo", str(repo)]) == 0
+
+    assert not any((repo / name).exists() for name in BENCHMARK_STATE)
+    # The archived runs are the Accuracy matrix's columns: one per Chapter.
+    assert (repo / RESULTS).exists()
+    assert "--results" in capsys.readouterr().out
+
+
+def test_clean_results_also_removes_the_archived_runs(tmp_path):
+    repo = make_repo(tmp_path)
+
+    assert cli.main(["clean", "--results", "--repo", str(repo)]) == 0
+
+    assert not (repo / RESULTS).exists()
+    assert all((repo / name).exists() for name in COMMITTED)

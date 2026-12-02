@@ -8,7 +8,7 @@
 # base URL from the first key it finds: an Anthropic key goes direct, an OpenRouter key goes through
 # OpenRouter's Anthropic-compatible endpoint. Provider and model stay literal: nao's server reads this
 # file raw and only resolves env() in api_key and base_url. The key is never written here. Run nao
-# through `uv run demo chat` or `uv run demo secret run -- nao ...`.
+# through `uv run demo chat`, `uv run demo benchmark` or `uv run demo secret run -- nao ...`.
 # Do NOT run `nao init` in this folder: it rewrites this file with the key inlined.
 project_name: compass-analytics-agent
 databases:
@@ -25,3 +25,9 @@ llm:
       models:
         - id: claude-opus-5-5
           default: true
+# The benchmark (`uv run demo benchmark`): each Benchmark question in tests/ is asked k times with the agent's
+# model; `demo report` counts it correct only if all k runs pass. nao's own default test model is not Claude.
+test:
+  models: [anthropic:claude-opus-5-5]
+  k: 3
+  threads: 1

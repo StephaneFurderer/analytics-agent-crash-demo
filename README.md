@@ -80,7 +80,7 @@ Chapter 3 on, gives its Accuracy matrix: read it with `git show <tag>`.
 |---|---|---|---|
 | 1 | `ch1-legacy-dashboard` | Setup, the Legacy dashboard and the pain point | none |
 | 2 | `ch2-nao-setup` | Set up nao and see the Built-in context | none: the agent has nao's Built-in context only |
-| 3 | `ch3-accuracy` | How can I trust this? Measure the agent's Accuracy with a small benchmark, and see where the missing context belongs | none yet: the benchmark measures the Built-in context |
+| 3 | `ch3-accuracy` | How can I trust this? Measure the agent's Accuracy | none yet: the benchmark measures the Built-in context |
 | 4 | `ch4-context-layer` | Write the Context layer (Rules, a Table annotation, the Business glossary, a Skill), measure again, and re-ask the loss-ratio drift step by step | Rules, Table annotations, Business glossary, Skills |
 | 5 | `ch5-metric-layer` | Give the agent the Metric layer, measure a last time, and wrap up | the above, plus the Metric layer |
 

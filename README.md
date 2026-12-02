@@ -62,7 +62,9 @@ dashboard) does not need one. Never commit it.
 | `uv run demo sync` | Write the table metadata the agent can read (`nao/databases/`), from the warehouse | no |
 | `uv run demo chat` | Sync, then open the Analytics agent (nao chat) in your browser. Claude only: other providers' keys in your shell are ignored | yes |
 | `uv run demo chat --inspect` | The same, writing one page per question that shows what nao sent to the model (see below); `--inspect-port N` (default 8787) | yes |
-| `uv run demo clean` | Remove the local nao state for a clean start: chat users, history and memories (`.nao-app/`), synced metadata. Keeps `inspect/`. Never use `nao init` for this: it writes the key into `nao_config.yaml` | no |
+| `uv run demo benchmark` | Ask the Benchmark questions with `nao test`, 3 runs each, and archive the run under the checked-out Chapter (see below). Costs API money; `--runs 1 --only NAME` makes a cheap trial run | yes |
+| `uv run demo report` | Turn the archived runs into the Accuracy matrix (`benchmark-results/accuracy_matrix.md`) and its chart | no |
+| `uv run demo clean` | Remove the local nao state for a clean start: chat users, history and memories (`.nao-app/`), synced metadata, `nao test` scratch. Keeps `inspect/` and `benchmark-results/` (add `--results` to remove the runs too). Never use `nao init` for this: it writes the key into `nao_config.yaml` | no |
 | `uv run demo secret check [NAME...]` | Show the LLM route and where each secret comes from (shell, `.env`, Infisical), never the values | no |
 | `uv run demo secret run [--name NAME]... -- CMD` | Run CMD with the LLM route (and named secrets) in its environment, e.g. `-- nao sync` | depends on CMD |
 | `uv run pytest` | Run the code tests (no key, no cost) | no |
@@ -78,11 +80,11 @@ Chapter 3 on, gives its Accuracy matrix: read it with `git show <tag>`.
 |---|---|---|---|
 | 1 | `ch1-legacy-dashboard` | Setup, the Legacy dashboard and the pain point | none |
 | 2 | `ch2-nao-setup` | Set up nao and see the Built-in context | none: the agent has nao's Built-in context only |
-| 3 | to come | How can I trust this? An Accuracy strategy, its cost, and when a human must decide | none yet |
-| later | to come | Add pieces of the Context layer, measure again, answer the loss-ratio drift; then governance and wrap-up | built up chapter by chapter |
+| 3 | `ch3-accuracy` | How can I trust this? Measure the agent's Accuracy with a small benchmark, and see where the missing context belongs | none yet: the benchmark measures the Built-in context |
+| 4 | `ch4-context-layer` | Write the Context layer (Rules, a Table annotation, the Business glossary, a Skill), measure again, and re-ask the loss-ratio drift step by step | Rules, Table annotations, Business glossary, Skills |
+| 5 | `ch5-metric-layer` | Give the agent the Metric layer, measure a last time, and wrap up | the above, plus the Metric layer |
 
-Each chapter is planned once the previous one is tagged, so later tags are named then. The tags are cut while the
-demo is recorded; until then, `demo chapter N` reports which chapters exist.
+The tags are cut while the demo is recorded; until then, `demo chapter N` reports which chapters exist.
 
 ### Jumping to a Chapter
 
@@ -143,10 +145,51 @@ memories about you. The page has three tabs:
 Together, the Upfront and Retrieved context are the agent's **Built-in context**: what nao gives it before anyone
 writes any context.
 
+## Measure the agent
+
+**Accuracy** is the share of **Benchmark questions** the agent answers correctly on every one of 3 runs. An agent
+that is right once and wrong the next time can't be trusted with the answer, so one lucky run doesn't count.
+
+A Benchmark question is a business question with a known correct answer, in a YAML file under `nao/tests/<set>/`:
+
+```yaml
+name: lookup_policy_count_2025          # unique: nao's results refer to questions by name
+prompt: How many policies did we write in underwriting year 2025?
+tags: [tier:lookup, set:working,        # one Tier (lookup, definition or judgment) and one set, the folder's
+       trap:booking_vs_policy]          # and the mistakes it is meant to catch
+sql: |                                  # the reference answer, written on the Metric layer
+  SELECT count(policy_id) AS policy_count FROM metric_policies WHERE underwriting_year = 2025
+```
+
+`nao test` asks the agent the prompt and compares the numbers in its final answer with the reference answer's rows
+(columns by name, row order ignored, numbers rounded). The agent never sees the questions: `nao/.naoignore` hides
+`nao/tests/` from its file tools.
+
+```sh
+uv run demo benchmark --runs 1 --only lookup_policy_count_2025   # a cheap trial of one question
+uv run demo benchmark                 # every question in the Working set, 3 runs each
+uv run demo report                    # the Accuracy matrix by Tier, one column per Chapter
+```
+
+A run is filed under the Chapter whose tag is checked out (`demo chapter N`); anywhere else, say which with
+`--chapter N` (ADR 0004). Trial runs are kept apart and never reach the matrix.
+
+The demo's four questions sit in the **Working set**, the questions you look at while you write context. In your
+own project, also write a few questions *before* any context work, put them in `nao/tests/heldout/` (tag
+`set:heldout`) and never tune on them: that **Held-out set** tells you whether the context helps in general or
+only on the questions you studied. Start small: a handful of questions your users really ask, one mistake each,
+plus one control that should already pass.
+
+**Cost.** Every run is a full agent conversation: about US$0.10 for a simple lookup, more for a multi-step one, so
+4 questions x 3 runs cost a few dollars. The report lists each run's cost. An OpenRouter key needs enough credit
+for nao's large per-request token budget; if it refuses, raise the key's limit or use an Anthropic key
+(`COMPASS_LLM_PROVIDER=anthropic`).
+
 ## Where things live
 
 - `src/compass/`: the generator, warehouse, Metric layer, dashboard, Analytics agent launcher and the `demo` CLI
 - `inspect/`: one page per question asked with `demo chat --inspect`, by Chapter (git-ignored)
-- `nao/`: the Analytics agent's nao project: `nao_config.yaml`, and the metadata `demo sync` writes (git-ignored)
+- `benchmark-results/`: the archived benchmark runs, by Chapter and set, and the Accuracy matrix (git-ignored)
+- `nao/`: the Analytics agent's nao project: `nao_config.yaml`, the Benchmark questions (`tests/`, hidden from the agent by `.naoignore`), and the metadata `demo sync` writes (git-ignored)
 - `docs/`: ADRs (`docs/adr/`), the Business glossary (`docs/business/GLOSSARY.md`), the chapter tag policy
 - `GLOSSARY.md`: the demo's own vocabulary

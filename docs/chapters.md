@@ -12,8 +12,11 @@ warehouse and the Context layer to it (see the README).
 |---|---|
 | 1 | `ch1-legacy-dashboard` |
 | 2 | `ch2-nao-setup` |
+| 3 | `ch3-accuracy` |
+| 4 | `ch4-context-layer` |
+| 5 | `ch5-metric-layer` |
 
-Later chapters are planned one at a time, each once the previous one is tagged, and their tags are named then.
+Chapter 5 is the last one.
 
 Re-cut a tag under the same name; never leave an old and a new tag for one Chapter side by side.
 

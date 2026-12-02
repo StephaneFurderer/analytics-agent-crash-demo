@@ -64,6 +64,7 @@ dashboard) does not need one. Never commit it.
 | `uv run demo chat --inspect` | The same, writing one page per question that shows what nao sent to the model (see below); `--inspect-port N` (default 8787) | yes |
 | `uv run demo benchmark` | Ask the Benchmark questions with `nao test`, 3 runs each, and archive the run under the checked-out Chapter (see below). Costs API money; `--runs 1 --only NAME` makes a cheap trial run | yes |
 | `uv run demo report` | Turn the archived runs into the Accuracy matrix (`benchmark-results/accuracy_matrix.md`) and its chart | no |
+| `uv run demo results` | Open nao's test results viewer on the archived runs: each question's answer, the data it returned and the reference; `--port N` (default 8765) | no |
 | `uv run demo clean` | Remove the local nao state for a clean start: chat users, history and memories (`.nao-app/`), synced metadata, `nao test` scratch. Keeps `inspect/` and `benchmark-results/` (add `--results` to remove the runs too). Never use `nao init` for this: it writes the key into `nao_config.yaml` | no |
 | `uv run demo secret check [NAME...]` | Show the LLM route and where each secret comes from (shell, `.env`, Infisical), never the values | no |
 | `uv run demo secret run [--name NAME]... -- CMD` | Run CMD with the LLM route (and named secrets) in its environment, e.g. `-- nao sync` | depends on CMD |
@@ -169,10 +170,20 @@ sql: |                                  # the reference answer, written on the M
 uv run demo benchmark --runs 1 --only lookup_policy_count_2025   # a cheap trial of one question
 uv run demo benchmark                 # every question in the Working set, 3 runs each
 uv run demo report                    # the Accuracy matrix by Tier, one column per Chapter
+uv run demo results                   # nao's results viewer: every answer next to the reference
 ```
 
 A run is filed under the Chapter whose tag is checked out (`demo chapter N`); anywhere else, say which with
 `--chapter N` (ADR 0004). Trial runs are kept apart and never reach the matrix.
+
+**You don't have to pay to follow along.** Each Chapter ships the run recorded for the video, under
+`benchmark-results/`, so `uv run demo report` and `uv run demo results` work straight after `demo chapter N`, with
+no key. Your own runs are added beside it and the latest one counts.
+
+**From results to context.** `demo results` shows, per question and run, the agent's answer, the data it returned
+and the reference answer. Two of nao's own skills, installed for Claude Code and Codex in this repo, take it from
+there: `audit-context` reads the latest results and sorts each failure by cause, and `write-context-rules` writes
+`RULES.md`. In your own project, install them with `uv run nao skills` (needs Node).
 
 The demo's four questions sit in the **Working set**, the questions you look at while you write context. In your
 own project, also write a few questions *before* any context work, put them in `nao/tests/heldout/` (tag

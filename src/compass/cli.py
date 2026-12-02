@@ -14,6 +14,7 @@ Commands:
 - `benchmark`: ask the Benchmark questions with nao test, 3 runs each, and archive the run under its Chapter
   (costs API money)
 - `report`: turn the archived runs into the Accuracy matrix (Markdown and a chart)
+- `results`: open nao's test results viewer on the archived runs (no key needed)
 - `secret check [NAME...]` / `secret run [--name NAME]... -- CMD`: the agents' secrets tool. Shows which LLM route
   and which source (shell, .env, Infisical) each secret comes from, or runs CMD with them injected. Never prints values.
 """
@@ -83,6 +84,10 @@ def main(argv: list[str] | None = None) -> int:
     report.add_argument("--questions", type=Path, default=benchmark.QUESTIONS_DIR, help="Benchmark questions")
     report.add_argument("--out", type=Path, help="where to write the matrix and chart (default: --results)")
 
+    results = commands.add_parser("results", help="open nao's test results viewer on the archived runs (no key needed)")
+    results.add_argument("--port", type=int, default=8765, help="local port (default: 8765)")
+    results.add_argument("--no-open", action="store_true", help="don't open the browser")
+
     secret = commands.add_parser("secret", help="check or inject secrets (shell, .env, Infisical) without printing them")
     secret_commands = secret.add_subparsers(dest="secret_command", required=True)
     check = secret_commands.add_parser("check", help="show the LLM route and where each secret comes from")
@@ -99,6 +104,8 @@ def main(argv: list[str] | None = None) -> int:
         return _benchmark(args)
     if args.command == "report":
         return _report(args)
+    if args.command == "results":
+        return benchmark.serve_results(port=args.port, open_browser=not args.no_open)
     if args.command == "setup":
         return _setup(args.path)
     if args.command == "chat":

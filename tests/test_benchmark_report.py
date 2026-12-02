@@ -126,3 +126,33 @@ def test_a_trial_run_never_replaces_a_chapters_result(benchmark):
     assert code == 0
     _, rows = matrix_rows((out / "accuracy_matrix.md").read_text(), "Working set")
     assert rows["Lookup"] == ["100%"]
+
+
+def test_demo_results_puts_every_chapters_full_runs_where_nao_test_server_reads_them(benchmark):
+    # `nao test server` (and nao's audit-context skill) read the project's tests/outputs/; the archived runs live
+    # in benchmark-results/. Trials stay out: they are not results anyone should read as Accuracy.
+    from compass import benchmark as bench
+    tmp_path, tests_dir, results_dir = benchmark
+    ch3 = nao_results(results_dir, 3, "working", {"policy_count": [True, True, True]}, "20261202_145551")
+    ch4 = nao_results(results_dir, 4, "working", {"policy_count": [True, True, True]}, "20261210_100000")
+    trial = nao_results(results_dir, 3, "working", {"policy_count": [False]}, "20261202_143152")
+    (trial.parent / "trial").mkdir()
+    trial.rename(trial.parent / "trial" / trial.name)
+    outputs = tests_dir / "outputs"
+
+    copied = bench.publish_outputs(results_dir, outputs)
+
+    assert sorted(p.name for p in outputs.glob("results_*.json")) == [ch3.name, ch4.name]
+    assert len(copied) == 2
+    # Running it again copies nothing new.
+    assert bench.publish_outputs(results_dir, outputs) == []
+
+
+def test_demo_results_needs_no_key(monkeypatch):
+    # The viewer never calls the model, but nao refuses to load the config without a key: a follower without one
+    # still gets a placeholder so they can read the recorded run.
+    from compass import benchmark as bench
+    for name in ["ANTHROPIC_API_KEY", "OPENROUTER_API_KEY"]:
+        monkeypatch.delenv(name, raising=False)
+    env = bench.viewer_env()
+    assert env["COMPASS_LLM_API_KEY"] and env["COMPASS_LLM_BASE_URL"]

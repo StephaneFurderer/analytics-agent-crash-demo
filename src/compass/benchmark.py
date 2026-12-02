@@ -285,6 +285,47 @@ def _local_user(url: str) -> tuple[str, str]:
     return email, password
 
 
+def full_runs(results_dir: Path = RESULTS_DIR) -> list[Path]:
+    """Every archived full run (no trials), of every Chapter and set."""
+    return sorted(path for chapter_dir in results_dir.glob("ch*") if _chapter_number(chapter_dir) is not None
+                  for set_name in SETS for path in (chapter_dir / set_name).glob("results_*.json"))
+
+
+def publish_outputs(results_dir: Path = RESULTS_DIR, outputs: Path = QUESTIONS_DIR / "outputs") -> list[Path]:
+    """Copy the archived full runs into nao's `tests/outputs/`, where `nao test server` and nao's audit-context
+    skill read them. Files already there are left alone. Returns the files copied."""
+    outputs.mkdir(parents=True, exist_ok=True)
+    copied = []
+    for run_file in full_runs(results_dir):
+        target = outputs / run_file.name
+        if not target.exists():
+            shutil.copy2(run_file, target)
+            copied.append(target)
+    return copied
+
+
+# `nao test server` loads nao_config.yaml, which needs a key and base URL, but never calls the model: without a
+# key, a placeholder lets a follower read the recorded runs for free.
+VIEWER_PLACEHOLDER = {"COMPASS_LLM_API_KEY": "not-needed-to-read-results",
+                      "COMPASS_LLM_BASE_URL": "https://api.anthropic.com"}
+
+
+def viewer_env() -> dict[str, str]:
+    """The environment `nao test server` needs: the LLM route if there is a key, else a placeholder."""
+    try:
+        return agent.llm_route().nao_env()
+    except agent.NotReady:
+        return dict(VIEWER_PLACEHOLDER)
+
+
+def serve_results(project: Path = agent.PROJECT_DIR, results_dir: Path = RESULTS_DIR, port: int = 8765,
+                  open_browser: bool = True) -> int:
+    """Publish the archived runs to nao's tests/outputs/ and start `nao test server` on them (blocks; Ctrl-C)."""
+    publish_outputs(results_dir, project / "tests" / "outputs")
+    args = ["test", "server", "--port", str(port), *([] if open_browser else ["--no-open"])]
+    return agent.nao(*args, project=project, check=False, env=viewer_env())
+
+
 def _chapter_number(folder: Path) -> int | None:
     match = re.fullmatch(r"ch(\d+)", folder.name)
     return int(match.group(1)) if match else None

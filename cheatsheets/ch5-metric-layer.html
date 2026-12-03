@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 5 (Bonus) · Follow-along cheat sheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="lesson-nav">Analytics agent course · Chapter 5, bonus · <a href="index.html">All cheat sheets</a> ·
+  Companion repo <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/tree/ch5-metric-layer"><code>ch5-metric-layer</code></a></nav>
+
+<h1>Bonus: the Metric layer and the Business glossary</h1>
+<p class="subtitle">Not in the video. Explore it on your own: the agent reads the department's definitions instead of
+inventing its own, and we measure again.</p>
+
+<p>Start from the end of Chapter 4 (<a href="ch4-context-layer.html">Chapter 4 cheat sheet</a>). Run
+every command from the repo root, in your editor's terminal. The run behind the matrix ships with the Chapter, so
+steps 1 to 4 cost nothing.</p>
+
+<h2>Why a Metric layer</h2>
+<p>Chapter 4 left two failures the Rules couldn't fix. They aren't facts in the data but the department's
+conventions: how many days of a policy count as earned, and how an immature Underwriting year develops to Ultimate.
+An agent can't reason its way to a convention. It has to read it.</p>
+<p>The <strong>Metric layer</strong> is the single governed definition of every metric. The Legacy dashboard has read
+it since Chapter 1. Once the agent reads it too, their numbers can't disagree. nao calls this a
+<em>semantic layer</em>. Add one only after your tests show the agent getting metrics wrong: it makes answers more
+reliable, but questions outside the layer get harder. Then measure again.</p>
+
+<ol class="steps">
+
+<li>
+<h3>Jump to Chapter 5</h3>
+<pre class="cmd" data-where="Editor terminal">git fetch --tags         <span class="c"># Chapter 5 came out after you cloned</span>
+uv run demo chapter 5    <span class="c"># checks out ch5-metric-layer, rebuilds the warehouse with the Metric layer in it</span></pre>
+</li>
+
+<li>
+<h3>Read what the agent now gets</h3>
+<ul>
+  <li><code>nao/RULES.md</code>, section "Definitions and metrics": read the glossary, take every metric from the
+    <code>metric_*</code> views, don't invent Development factors. A few lines, sent with every question.</li>
+  <li><code>nao/docs/glossary.md</code>: the Business glossary, read only when needed. Look for the new lines under
+    <strong>Earned premium</strong> and <strong>A/E</strong>.</li>
+  <li>The Metric layer itself: <code>src/compass/metrics/sql/</code>, and in the warehouse the catalogue
+    <code>metric_definitions</code>, one row per metric with its SQL.</li>
+</ul>
+<pre class="cmd" data-where="Editor terminal">git diff ch4-context-layer ch5-metric-layer --stat   <span class="c"># everything this Chapter changed</span></pre>
+</li>
+
+<li>
+<h3>See the Accuracy matrix</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo report       <span class="c"># Ch3, Ch4 and Ch5 side by side</span></pre>
+<table>
+  <tr><th>Tier</th><th>Ch3</th><th>Ch4</th><th>Ch5</th></tr>
+  <tr><td>Lookup</td><td>100%</td><td>100%</td><td>100%</td></tr>
+  <tr><td>Definition</td><td>0%</td><td>0%</td><td>100%</td></tr>
+  <tr><td>Judgment</td><td>0%</td><td>0%</td><td>100%</td></tr>
+</table>
+<p>The run cost US$0.95, against US$1.32 in Chapter 4: the agent stopped rebuilding metrics from the base tables.</p>
+</li>
+
+<li>
+<h3>Check how it got there</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo results      <span class="c"># nao's results viewer, no key needed</span></pre>
+<p>Open the A/E by destination region question and look at the tool calls: the agent reads
+<code>docs/glossary.md</code>, then queries <code>metric_definitions</code> and <code>metric_experience</code>.</p>
+</li>
+
+<li>
+<h3>Ask it yourself (uses your key)</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo chat</pre>
+<p>Try "How is each destination region performing against pricing in underwriting year 2026?", then "Why is the 2026
+loss ratio up?" to see the Chapter 4 Skill work on governed numbers.</p>
+</li>
+
+<li>
+<h3>Optional: run the benchmark yourself (costs money)</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo benchmark    <span class="c"># 4 questions x 3 runs, about US$1</span></pre>
+</li>
+
+</ol>
+
+<h2>Be honest about 100%</h2>
+<p>These four questions are the <strong>Working set</strong>: their failures told us which conventions to write. A
+perfect score on them shows the context fixes what we saw, not that it works in general. The next step is a
+<strong>Held-out set</strong>: real questions written before the context work and never used to tune it
+(<code>nao/tests/heldout/</code>, tag <code>set:heldout</code>, then <code>uv run demo benchmark --set heldout</code>).</p>
+
+<h2>In your own project</h2>
+<ul>
+  <li>Install nao's skills with <code>uv run nao skills</code> (needs Node), then in Claude Code run
+    <code>/add-semantic-layer</code>. It asks which kind of layer you have: dbt MetricFlow, warehouse views (what this
+    demo does), a nao YAML file, or another tool. Then it hands off to <code>/write-context-rules</code> to point each
+    metric at it.</li>
+  <li>Keep one definition per metric. If your dashboard already reads views, point the agent at the same views
+    rather than writing a second definition.</li>
+  <li>Put your glossary in the nao project and point to it from the Rules in one line. Write down every convention a
+    failure reveals.</li>
+</ul>
+
+<h2>Read more in nao's docs</h2>
+<ul>
+  <li><a href="https://docs.getnao.io/nao-agent/context-builder/semantic-layer">Semantic layer</a></li>
+  <li><a href="https://docs.getnao.io/nao-agent/context-builder/rules-context">Rules</a> and
+    <a href="https://docs.getnao.io/nao-agent/context-builder/custom-context">Custom context</a> (docs and files in
+    the project)</li>
+  <li><a href="https://docs.getnao.io/nao-agent/context-engineering/evaluation">Evaluation</a> and the
+    <a href="https://docs.getnao.io/nao-agent/context-engineering/playbook">context-engineering playbook</a></li>
+  <li><a href="https://docs.getnao.io/nao-agent/context-engineering/skills">nao's skills</a> and
+    <a href="https://docs.getnao.io/nao-agent/context-engineering/recommendations">Recommendations</a> (nao audits its
+    own usage to suggest context fixes)</li>
+</ul>
+
+<h2>If something goes wrong</h2>
+<ul>
+  <li><strong>Back at Chapter 4 the agent still lists <code>metric_*</code> tables</strong>: the warehouse is rebuilt
+    without them, and <code>demo chat</code> and <code>demo benchmark</code> sync before they start. Run
+    <code>uv run demo sync</code> to refresh the metadata by hand.</li>
+  <li><strong>OpenRouter refuses with "requires more credits"</strong>: raise the key's limit, or use an Anthropic
+    key with <code>COMPASS_LLM_PROVIDER=anthropic</code>.</li>
+</ul>
+
+<div class="ask">Want to go further together? Ask about a follow-up session. Stuck on a step? Note the command and the
+error it printed, and <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/issues">open an issue</a> on the companion repo.</div>
+
+</body>
+</html>

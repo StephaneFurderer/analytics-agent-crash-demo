@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 3 · Follow-along cheat sheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="lesson-nav">Analytics agent course · Chapter 3 · <a href="index.html">All cheat sheets</a> ·
+  Companion repo <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/tree/ch3-accuracy"><code>ch3-accuracy</code></a></nav>
+
+<h1>Follow along: cheat sheet</h1>
+<p class="subtitle">How can I trust this? Measure the agent's Accuracy on questions whose answer we know.</p>
+
+<p>Start from the end of Chapter 2: the repo is cloned, set up, and your LLM key is in <code>.env</code>
+(<a href="ch2-nao-setup.html">Chapter 2 cheat sheet</a>). Run every command from the repo root, in your
+editor's terminal.</p>
+
+<p><strong>You don't have to pay to follow along.</strong> The run recorded for the video ships with the Chapter, so
+steps 1, 3 and 4 work without spending anything. In the video the runs were done in advance. In real life, you run
+step 2 yourself.</p>
+
+<ol class="steps">
+
+<li>
+<h3>Jump to Chapter 3</h3>
+<pre class="cmd" data-where="Editor terminal">git fetch --tags         <span class="c"># if you cloned before Chapter 3 came out</span>
+uv run demo chapter 3    <span class="c"># checks out ch3-accuracy and prints what it adds, with its Accuracy matrix</span></pre>
+</li>
+
+<li>
+<h3>Optional: run the benchmark yourself (costs money)</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo benchmark --runs 1 --only lookup_policy_count_2025   <span class="c"># a trial: one question, one run, about US$0.10</span>
+uv run demo benchmark    <span class="c"># 4 questions x 3 runs: about 10 minutes and a few dollars</span></pre>
+<p>Each run is a full agent conversation. The recorded run cost US$1.52 (Claude Opus 5.5). Trial runs are kept
+separate and never reach the matrix. Your own full run is saved next to the recorded one, and the latest one counts.</p>
+</li>
+
+<li>
+<h3>See the Accuracy matrix</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo report       <span class="c"># the matrix by Tier, plus benchmark-results/accuracy_matrix.png</span></pre>
+<p>A question counts only if the agent gets it right on <strong>all 3 runs</strong>. One lucky run doesn't count.</p>
+</li>
+
+<li>
+<h3>Open each answer next to the reference</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo results      <span class="c"># nao's results viewer, no key needed</span></pre>
+<p>Open <a href="http://localhost:8765">http://localhost:8765</a> if it doesn't open by itself. For each question and
+run, it shows the agent's answer, the data it returned and the reference. Stop it with <code>Ctrl</code> +
+<code>C</code>.</p>
+<ul>
+  <li>The earned-premium question: put its 3 runs side by side. Are they the same?</li>
+  <li>The A/E by destination region question: compare the agent's answer with the reference.</li>
+</ul>
+</li>
+
+<li>
+<h3>From failures to context, in Claude Code</h3>
+<p>The repo includes two of nao's skills for Claude Code (and Codex). Open Claude Code at the repo root and run:</p>
+<pre class="cmd" data-where="Claude Code">/audit-context          <span class="c"># reads the latest results, sorts each failure by cause, proposes the smallest fix</span>
+/write-context-rules    <span class="c"># drafts nao/RULES.md</span></pre>
+<p><strong>Don't commit the draft.</strong> Chapter 4 starts from it. Its output will differ a little from the
+video's.</p>
+</li>
+
+<li>
+<h3>Start again</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo clean            <span class="c"># local nao state; keeps inspect/ and benchmark-results/</span>
+uv run demo clean --results  <span class="c"># also removes the benchmark runs</span>
+uv run demo reset            <span class="c"># rebuilds the identical warehouse</span></pre>
+</li>
+
+</ol>
+
+<h2>Where the questions live</h2>
+<ul>
+  <li><code>nao/tests/working/*.yml</code>: one file per Benchmark question, holding its prompt, its tags (Tier,
+    set, the trap it checks) and the reference SQL. Open
+    <code>lookup_policy_count_2025.yml</code>: the trap is that one Booking holds one or two Policies.</li>
+  <li><code>nao/.naoignore</code> hides <code>nao/tests/</code> from the agent. Otherwise it could read the
+    answers.</li>
+</ul>
+
+<h2>Read the matrix</h2>
+<table>
+  <tr><th>Tier</th><th>What it tests</th><th>The demo's question</th></tr>
+  <tr><td>Lookup</td><td>A count straight from the tables</td><td>Bookings sold in 2025; Policies written in 2025</td></tr>
+  <tr><td>Definition</td><td>Knowing how we define a metric</td><td>Gross premium for 2026, earned to date</td></tr>
+  <tr><td>Judgment</td><td>An actuarial method, chosen and applied</td><td>A/E by destination region, 2026</td></tr>
+</table>
+<p>Each failure points to a place where context is missing:</p>
+<ul>
+  <li><strong>Rules</strong>: the data stops at the Valuation date (30 September 2026), so "to date" doesn't mean
+    today.</li>
+  <li><strong>Business glossary</strong>: how premium is earned, and that A/E is measured on earned Pure premium.</li>
+  <li><strong>Metric layer</strong>: the department's Development factors, so the agent doesn't invent its own.</li>
+</ul>
+
+<h2>In your own project</h2>
+<ul>
+  <li>Write a handful of real questions your users ask, each with one known mistake to catch, plus one control
+    that should already pass.</li>
+  <li>Keep a <strong>Held-out set</strong> (<code>nao/tests/heldout/</code>, tag <code>set:heldout</code>) that
+    you never tune on. It tells you whether the context helps in general or only on the questions you studied.</li>
+  <li>Install nao's skills with <code>uv run nao skills</code> (needs Node).</li>
+</ul>
+
+<h2>If something goes wrong</h2>
+<ul>
+  <li><strong>OpenRouter refuses with "requires more credits"</strong>: raise the key's limit, or use an Anthropic
+    key with <code>COMPASS_LLM_PROVIDER=anthropic</code>.</li>
+  <li><strong>The matrix doesn't match the video</strong>: that's expected if you ran the benchmark yourself.
+    Results move a little on every run.</li>
+  <li><strong>The results viewer's port is busy</strong>: add <code>--port 8766</code>.</li>
+</ul>
+
+<div class="ask">Stuck on a step? Note the command and the error it printed, and <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/issues">open an issue</a> on the companion
+repo.</div>
+
+</body>
+</html>

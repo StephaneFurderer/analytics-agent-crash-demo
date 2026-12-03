@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 1 · Follow-along cheat sheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="lesson-nav">Analytics agent course · Chapter 1 · <a href="index.html">All cheat sheets</a> ·
+  Companion repo <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo"><code>analytics-agent-crash-demo</code></a></nav>
+
+<h1>Follow along: cheat sheet</h1>
+<p class="subtitle">From an empty laptop to the Legacy dashboard, in six steps. No LLM key needed in this Chapter.</p>
+
+<p>You need a terminal (macOS: <strong>Terminal</strong>; Windows: <strong>PowerShell</strong>) and an editor,
+<a href="https://cursor.com/">Cursor</a> or <a href="https://code.visualstudio.com/">VS Code</a>. Steps 1 to 3 run in
+the system terminal, once. From step 4 on, everything runs in the editor's terminal.</p>
+
+<ol class="steps">
+
+<li>
+<h3>Install uv</h3>
+<p>uv is the only install: it brings the right Python (3.13) and every dependency on first run
+(<a href="https://docs.astral.sh/uv/getting-started/installation/">uv docs</a>).</p>
+<pre class="cmd" data-where="macOS / Linux · Terminal">curl -LsSf https://astral.sh/uv/install.sh | sh</pre>
+<pre class="cmd" data-where="Windows · PowerShell">powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre>
+<p>Close the terminal, open a new one, and check it:</p>
+<pre class="cmd" data-where="Terminal">uv --version</pre>
+</li>
+
+<li>
+<h3>Check git</h3>
+<pre class="cmd" data-where="Terminal">git --version</pre>
+<p>If it's missing: on macOS, run <code>xcode-select --install</code>; on Windows, install Git from
+<a href="https://git-scm.com/downloads">git-scm.com</a>, then open a new terminal.</p>
+</li>
+
+<li>
+<h3>Get the repo</h3>
+<p>Pick a folder for your projects, then clone the companion repo into it.</p>
+<pre class="cmd" data-where="macOS / Linux · Terminal">mkdir -p ~/projects
+cd ~/projects
+git clone https://github.com/StephaneFurderer/analytics-agent-crash-demo.git</pre>
+<pre class="cmd" data-where="Windows · PowerShell">mkdir ~/projects   <span class="c"># skip if it already exists</span>
+cd ~/projects
+git clone https://github.com/StephaneFurderer/analytics-agent-crash-demo.git</pre>
+</li>
+
+<li>
+<h3>Open it in Cursor or VS Code</h3>
+<ul>
+  <li><strong>File › Open Folder…</strong> and choose <code>projects/analytics-agent-crash-demo</code>.</li>
+  <li><strong>Terminal › New Terminal</strong> (or <code>Ctrl</code> + <code>`</code>). It opens at the repo root:
+    run every command below from there.</li>
+</ul>
+</li>
+
+<li>
+<h3>Set up and open the dashboard</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo setup        <span class="c"># first run: Python, dependencies, and the warehouse built from a seed</span>
+uv run pytest            <span class="c"># optional: checks the code works (no key, no cost)</span>
+uv run demo dashboard    <span class="c"># the Legacy dashboard opens in your browser</span></pre>
+<p><strong>Done when:</strong> <code>demo setup</code> prints the warehouse path, and the dashboard shows the
+Pricing, Portfolio and Performance tabs. Stop the dashboard with <code>Ctrl</code> + <code>C</code> in the
+terminal.</p>
+</li>
+
+<li>
+<h3>Any time: reset, jump, come back</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo reset        <span class="c"># rebuild the identical warehouse: undoes any experiment</span>
+uv run demo chapter 1    <span class="c"># jump to this Chapter's code and context</span>
+
+<span class="c"># back to the latest version</span>
+git switch main
+uv run demo reset</pre>
+<p><code>demo chapter N</code> refuses if you have local changes, so they are never mixed into a Chapter. Commit or
+stash them first, or add <code>--force</code> to discard them.</p>
+</li>
+
+</ol>
+
+<h2>If something goes wrong</h2>
+<ul>
+  <li><strong><code>uv: command not found</code></strong>: open a new terminal, so it picks up the install.</li>
+  <li><strong>The dashboard doesn't open</strong>: the terminal prints a local URL. Open it in your browser.</li>
+  <li><strong>Windows</strong>: it should work the same way, but setup has been tested on macOS only so far
+    (companion README).</li>
+</ul>
+
+<p class="meta">Coming in Chapter 2: an LLM key (Anthropic or OpenRouter), stored in a <code>.env</code> file. You
+don't need it yet.</p>
+
+<div class="ask">Stuck on a step? Note the command and the error it printed, and <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/issues">open an issue</a> on the companion
+repo.</div>
+
+</body>
+</html>

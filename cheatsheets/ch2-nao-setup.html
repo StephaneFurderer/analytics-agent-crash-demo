@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 2 · Follow-along cheat sheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="lesson-nav">Analytics agent course · Chapter 2 · <a href="index.html">All cheat sheets</a> ·
+  Companion repo <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/tree/ch2-nao-setup"><code>ch2-nao-setup</code></a></nav>
+
+<h1>Follow along: cheat sheet</h1>
+<p class="subtitle">Set up nao, sign in to its chat, ask one question, and see everything the agent was given.</p>
+
+<p>Start from the end of Chapter 1: the repo is cloned and <code>uv run demo setup</code> has run
+(<a href="ch1-legacy-dashboard.html">Chapter 1 cheat sheet</a>). Run every command from the repo root,
+in your editor's terminal (Cursor or VS Code). This Chapter needs an LLM key.</p>
+
+<ol class="steps">
+
+<li>
+<h3>Jump to Chapter 2</h3>
+<pre class="cmd" data-where="Editor terminal">git fetch --tags         <span class="c"># only if you cloned before Chapter 2 came out</span>
+uv run demo chapter 2    <span class="c"># checks out ch2-nao-setup, installs nao, rebuilds the warehouse</span></pre>
+<p><strong>Done when:</strong> it prints "Chapter 2: Set up nao and see the Built-in context". If it refuses
+because of local changes, commit or stash them, or add <code>--force</code> to discard them.</p>
+</li>
+
+<li>
+<h3>Add your LLM key</h3>
+<p>Create one key, either from <a href="https://console.anthropic.com/">Anthropic</a> or from
+<a href="https://openrouter.ai/keys">OpenRouter</a>. Then copy the template to <code>.env</code> and paste the key
+into <strong>one</strong> of its lines. <code>.env</code> is git-ignored, so the key never gets committed.</p>
+<pre class="cmd" data-where="macOS / Linux">cp .env.example .env</pre>
+<pre class="cmd" data-where="Windows · PowerShell">Copy-Item .env.example .env</pre>
+<pre class="cmd" data-where=".env">ANTHROPIC_API_KEY=sk-ant-...
+<span class="c"># or</span>
+OPENROUTER_API_KEY=sk-or-...</pre>
+<pre class="cmd" data-where="Editor terminal">uv run demo secret check   <span class="c"># shows which key and route it found; never prints the key</span></pre>
+</li>
+
+<li>
+<h3>Look at what nao is set up with</h3>
+<ul>
+  <li><code>pyproject.toml</code>: the <code>nao-core[anthropic,duckdb]</code> line. In your own project you would
+    add it with <code>uv add "nao-core[anthropic,duckdb]"</code>.</li>
+  <li><code>nao/nao_config.yaml</code>: the warehouse (DuckDB), what sync reads (<code>columns</code>,
+    <code>preview</code>), the Metric layer kept hidden (<code>metric_*</code> excluded), and the model (Claude Opus
+    5.5) with the key read from your environment.</li>
+</ul>
+<p><strong>Never run <code>nao init</code></strong> in this repo: it rewrites the config with your key written into it.</p>
+</li>
+
+<li>
+<h3>Sync: what nao knows about the warehouse</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo sync</pre>
+<p>Then open <code>nao/databases/type=duckdb/database=compass/schema=main/table=bookings/</code>:</p>
+<ul>
+  <li><code>columns.md</code>: column names and types, a row count, and "<em>No description available.</em>"</li>
+  <li><code>preview.md</code>: 10 sample rows.</li>
+</ul>
+</li>
+
+<li>
+<h3>Start the chat and sign in</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo chat --inspect</pre>
+<ul>
+  <li>Your browser opens nao's chat on its own. If it doesn't, go to
+    <a href="http://localhost:5005">http://localhost:5005</a>.</li>
+  <li><strong>The first time, sign up</strong> with any name, email and password. The account is local and lives
+    only in <code>.nao-app/</code> in the repo, so a throwaway one is fine. Next time, log in with the same email
+    and password.</li>
+  <li>Ignore the terminal: it prints a lot of server logs. Leave it running.</li>
+</ul>
+<p><strong>Done when:</strong> you see the chat box, with Claude Opus 5.5 as the model.</p>
+</li>
+
+<li>
+<h3>Ask, then open the inspect page</h3>
+<pre class="cmd" data-where="nao chat">Underwriting year 2026 is running above expected. Where is it coming from?</pre>
+<p>Each question writes one page, <code>inspect/ch2-nao-setup/&lt;question&gt;.html</code>. Open it in your browser,
+and reload it while the agent works.</p>
+<ul>
+  <li><strong>Anatomy</strong>: on the left, the <em>Upfront context</em> (nao's instructions, its tools, your
+    question); on the right, the <em>Retrieved context</em> (what the agent chose to read, and the SQL it ran).</li>
+  <li><strong>Timeline</strong>: one row per request to the model. One question means several requests.</li>
+</ul>
+</li>
+
+<li>
+<h3>Stop, clean, start again</h3>
+<pre class="cmd" data-where="Editor terminal"><span class="c"># Ctrl + C in the terminal stops the chat</span>
+uv run demo clean    <span class="c"># removes chat users, history, memories and synced files; keeps inspect/</span>
+uv run demo reset    <span class="c"># rebuilds the identical warehouse</span></pre>
+<p>After <code>demo clean</code> your account is gone, so sign up again next time.</p>
+</li>
+
+</ol>
+
+<h2>What the agent has out of the box</h2>
+<table>
+  <tr><th>Built-in context (now)</th><th>Context you engineer (later Chapters)</th></tr>
+  <tr><td>nao's generic instructions and tools (Upfront)</td><td>Rules: <code>RULES.md</code></td></tr>
+  <tr><td>Column names, types and 10 sample rows per table (Retrieved)</td><td>Table notes: <code>annotations.md</code></td></tr>
+  <tr><td>Your question and the conversation</td><td>Business glossary and Expert judgment: <code>docs/</code></td></tr>
+  <tr><td></td><td>Metric layer: <code>semantics/</code></td></tr>
+</table>
+<p>nao already looks for <code>RULES.md</code> and annotations. There aren't any yet.</p>
+
+<h2>Before you trust the answer</h2>
+<ol>
+  <li><strong>Valuation date:</strong> did it stop at 30 September 2026?</li>
+  <li><strong>Expected:</strong> what did it compare against? Is that our Pricing basis?</li>
+  <li><strong>Immaturity:</strong> did it allow for 2026 claims not reported yet (IBNR), or compare raw incurred?</li>
+  <li><strong>Where:</strong> does it point to destination, or to customer segment?</li>
+  <li><strong>Follow-ups:</strong> which ones does it suggest, and which would you ask?</li>
+  <li><strong>Tests:</strong> which of these checks could become a question with a known answer? That's Chapter 3.</li>
+</ol>
+
+<h2>If something goes wrong</h2>
+<ul>
+  <li><strong>"No LLM key found"</strong>: put a key in <code>.env</code> (step 2), then check it with
+    <code>uv run demo secret check</code>.</li>
+  <li><strong>"Can't start the context inspector on port 8787"</strong>: something else is using the port. Add
+    <code>--inspect-port 8788</code>.</li>
+  <li><strong>Sign-up fails, or you forgot the password</strong>: stop the chat, run <code>uv run demo clean</code>,
+    and sign up again.</li>
+  <li><strong>Another model shows up in the chat</strong>: it shouldn't. <code>demo chat</code> ignores other
+    providers' keys in your shell. If you see one, open an issue.</li>
+</ul>
+
+<div class="ask">Stuck on a step? Note the command and the error it printed, and <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/issues">open an issue</a> on the companion
+repo.</div>
+
+</body>
+</html>

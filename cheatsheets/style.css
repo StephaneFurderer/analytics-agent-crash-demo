@@ -1,0 +1,126 @@
+/* Shared stylesheet for chapter.html pages and lessons. Tufte-leaning: one column, generous margins, prints well. */
+:root {
+  --ink: #1d1d1f;
+  --muted: #6b6b70;
+  --rule: #e3e3e6;
+  --accent: #1f5fa8;
+  --model: #7a3fa0;
+  --context: #1f5fa8;
+  --env: #2e7d4f;
+  --paper: #fffffc;
+}
+* { box-sizing: border-box; }
+html { font-size: 18px; }
+body {
+  margin: 0 auto;
+  max-width: 44rem;
+  padding: 3rem 1.5rem 5rem;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  line-height: 1.55;
+}
+h1, h2, h3 { font-weight: 600; line-height: 1.2; }
+h1 { font-size: 2rem; margin: 0 0 0.3rem; }
+h2 { font-size: 1.3rem; margin: 2.4rem 0 0.6rem; border-bottom: 1px solid var(--rule); padding-bottom: 0.2rem; }
+h3 { font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+p, li { hyphens: auto; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; background: #f3f3f5; padding: 0.05em 0.3em; border-radius: 3px; }
+.subtitle { color: var(--muted); font-style: italic; margin: 0 0 2rem; }
+.meta { color: var(--muted); font-size: 0.85rem; }
+
+/* A key sentence the reader should leave with */
+.takeaway {
+  border-left: 4px solid var(--accent);
+  padding: 0.6rem 1rem;
+  margin: 1.5rem 0;
+  background: #f5f8fc;
+  font-size: 1.05rem;
+}
+
+/* A short verbatim quote from a source */
+blockquote { margin: 1.2rem 0; padding: 0 1rem; color: #333; border-left: 2px solid var(--rule); font-style: italic; }
+blockquote cite { display: block; font-style: normal; font-size: 0.8rem; color: var(--muted); margin-top: 0.3rem; }
+
+/* Tables */
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.88rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); }
+th { font-weight: 600; border-bottom: 2px solid var(--ink); }
+
+/* Colour tags for the three parts of an agent */
+.tag-model { color: var(--model); font-weight: 600; }
+.tag-context { color: var(--context); font-weight: 600; }
+.tag-env { color: var(--env); font-weight: 600; }
+
+/* Primary source box and "ask your teacher" box */
+.source, .ask {
+  margin: 2rem 0 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  font-size: 0.92rem;
+}
+.source::before { content: "Primary source"; display: block; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.3rem; }
+.ask { background: #fafaf5; }
+.ask::before { content: "Questions?"; display: block; font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.3rem; }
+
+figure { margin: 1.5rem 0; text-align: center; }
+figure svg { max-width: 100%; height: auto; }
+figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+
+nav.lesson-nav { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; }
+
+@media print {
+  html { font-size: 11pt; }
+  body { max-width: none; padding: 0; background: white; }
+  a { color: inherit; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.75em; color: var(--muted); word-break: break-all; }
+  .ask { display: none; }
+  h2 { break-after: avoid; }
+  table, figure { break-inside: avoid; }
+}
+
+/* Terminal commands: a block to copy, with an optional label (where to run it) and inline comments */
+pre.cmd {
+  position: relative;
+  margin: 0.6rem 0 1rem;
+  padding: 0.7rem 1rem;
+  background: #23282e;
+  color: #f4f4f1;
+  border-radius: 6px;
+  font-family: "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+pre.cmd .c { color: #a7adb4; }            /* comment */
+pre.cmd[data-where]::before {
+  content: attr(data-where);
+  display: block;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #ddaa57;
+  margin-bottom: 0.3rem;
+}
+
+/* Numbered steps for a cheat sheet */
+ol.steps { counter-reset: step; list-style: none; padding: 0; }
+ol.steps > li { counter-increment: step; position: relative; padding-left: 2.4rem; margin: 1.6rem 0; }
+ol.steps > li::before {
+  content: counter(step);
+  position: absolute; left: 0; top: 0.05rem;
+  width: 1.6rem; height: 1.6rem; border-radius: 999px;
+  background: var(--accent); color: white;
+  font-size: 0.85rem; font-weight: 600;
+  display: grid; place-items: center;
+}
+ol.steps > li > h3 { margin-top: 0; }
+
+@media print {
+  pre.cmd { background: #f3f3f5; color: var(--ink); border: 1px solid var(--rule); }
+  pre.cmd .c { color: var(--muted); }
+  ol.steps > li { break-inside: avoid; }
+}

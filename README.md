@@ -4,6 +4,8 @@ A follow-along demo built around the fictional travel insurer **Compass Assistan
 department moving from a **Legacy dashboard** to an **Analytics agent** backed by a **Context layer**, one
 **Chapter** at a time, and from Chapter 3 on measures the agent's **Accuracy** at every step. All names and data are fictional.
 
+**Following the video?** Each Chapter has a cheat sheet with every command in order: **<https://stephanefurderer.github.io/analytics-agent-crash-demo/>**.
+
 Everything runs locally: a DuckDB warehouse rebuilt from a seed, a Streamlit dashboard, and the
 [nao](https://github.com/getnao/nao) agent. The only account you need is an LLM key: Anthropic or OpenRouter.
 
@@ -77,13 +79,16 @@ dashboard) does not need one. Never commit it.
 Each Chapter is one annotated git tag named `chN-<slug>`. Its annotation says what the Chapter adds and, from
 Chapter 3 on, gives its Accuracy matrix: read it with `git show <tag>`.
 
-| Ch | Tag | Content | Context layer |
-|---|---|---|---|
-| 1 | `ch1-legacy-dashboard` | Setup, the Legacy dashboard and the pain point | none |
-| 2 | `ch2-nao-setup` | Set up nao and see the Built-in context | none: the agent has nao's Built-in context only |
-| 3 | `ch3-accuracy` | How can I trust this? Measure the agent's Accuracy | none yet: the benchmark measures the Built-in context |
-| 4 | `ch4-context-layer` | Write the first Rules and a Skill, measure again | Rules (drafted by `write-context-rules`), the `loss-ratio-analysis` Skill |
-| 5 | `ch5-metric-layer` | Bonus: give the agent the Metric layer and the Business glossary, measure again | the above, plus the Business glossary and the Metric layer |
+| Ch | Tag | Content | Context layer | Cheat sheet |
+|---|---|---|---|---|
+| 1 | `ch1-legacy-dashboard` | Setup, the Legacy dashboard and the pain point | none | [Chapter 1](https://stephanefurderer.github.io/analytics-agent-crash-demo/ch1-legacy-dashboard.html) |
+| 2 | `ch2-nao-setup` | Set up nao and see the Built-in context | none: the agent has nao's Built-in context only | [Chapter 2](https://stephanefurderer.github.io/analytics-agent-crash-demo/ch2-nao-setup.html) |
+| 3 | `ch3-accuracy` | How can I trust this? Measure the agent's Accuracy | none yet: the benchmark measures the Built-in context | [Chapter 3](https://stephanefurderer.github.io/analytics-agent-crash-demo/ch3-accuracy.html) |
+| 4 | `ch4-context-layer` | Write the first Rules and a Skill, measure again | Rules (drafted by `write-context-rules`), the `loss-ratio-analysis` Skill | [Chapter 4](https://stephanefurderer.github.io/analytics-agent-crash-demo/ch4-context-layer.html) |
+| 5 | `ch5-metric-layer` | Bonus: give the agent the Metric layer and the Business glossary, measure again | the above, plus the Business glossary and the Metric layer | [Chapter 5](https://stephanefurderer.github.io/analytics-agent-crash-demo/ch5-metric-layer.html) |
+
+The cheat sheets are published at <https://stephanefurderer.github.io/analytics-agent-crash-demo/> from `cheatsheets/` on `main`. Read them there: after `demo chapter N`
+the checked-out tag predates them, so `cheatsheets/` is not in your clone.
 
 The tags are cut while the demo is recorded; until then, `demo chapter N` reports which chapters exist. Chapter 5
 is a **Bonus chapter**: it ships with its recorded run and a cheat sheet, but is not in the video.
@@ -204,5 +209,6 @@ for nao's large per-request token budget; if it refuses, raise the key's limit o
 - `benchmark-results/`: the archived benchmark runs, by Chapter and set, and the Accuracy matrix (git-ignored)
 - `nao/`: the Analytics agent's nao project: `nao_config.yaml`, the Rules (`RULES.md`), the Business glossary
   (`docs/glossary.md`), the Skills (`agent/skills/`), the Benchmark questions (`tests/`, hidden from the agent by `.naoignore`), and the metadata `demo sync` writes (git-ignored)
+- `cheatsheets/`: the follow-along cheat sheet for each Chapter, as HTML pages, published to GitHub Pages by `.github/workflows/pages.yml`
 - `docs/`: ADRs (`docs/adr/`), the chapter tag policy
 - `GLOSSARY.md`: the demo's own vocabulary

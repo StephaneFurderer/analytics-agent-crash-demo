@@ -1,0 +1,22 @@
+# Follow-along cheat sheets
+
+One HTML page per Chapter: every command shown in the video, in order. Read them online at **<https://stephanefurderer.github.io/analytics-agent-crash-demo/>**, or open
+them from your clone:
+
+```sh
+open cheatsheets/index.html        # macOS
+start cheatsheets/index.html       # Windows (PowerShell)
+```
+
+| Ch | Cheat sheet |
+|---|---|
+| 1 | [`ch1-legacy-dashboard.html`](ch1-legacy-dashboard.html) |
+| 2 | [`ch2-nao-setup.html`](ch2-nao-setup.html) |
+| 3 | [`ch3-accuracy.html`](ch3-accuracy.html) |
+| 4 | [`ch4-context-layer.html`](ch4-context-layer.html) |
+| 5 | [`ch5-metric-layer.html`](ch5-metric-layer.html) (bonus) |
+
+They live on `main` only: `uv run demo chapter N` checks out a Chapter's tag, which predates them, so the folder
+disappears from your clone while you are on a Chapter. Use the online pages instead.
+
+Every push to `main` that changes this folder republishes it (`.github/workflows/pages.yml`).

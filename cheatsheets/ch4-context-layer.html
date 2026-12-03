@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chapter 4 · Follow-along cheat sheet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="lesson-nav">Analytics agent course · Chapter 4 · <a href="index.html">All cheat sheets</a> ·
+  Companion repo <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/tree/ch4-context-layer"><code>ch4-context-layer</code></a></nav>
+
+<h1>Follow along: cheat sheet</h1>
+<p class="subtitle">Write the first Rules and a Skill, measure again.</p>
+
+<p>Start from the end of Chapter 3 (<a href="ch3-accuracy.html">Chapter 3 cheat sheet</a>). Run every
+command from the repo root, in your editor's terminal.</p>
+
+<p><strong>You don't have to pay to follow along.</strong> The run recorded for the video ships with the Chapter, so
+the matrix and the results viewer work without spending anything. Only the chat (step 5) and your own benchmark
+(step 6) use your key.</p>
+
+<ol class="steps">
+
+<li>
+<h3>Jump to Chapter 4</h3>
+<pre class="cmd" data-where="Editor terminal">git fetch --tags         <span class="c"># Chapter 4 came out after you cloned</span>
+uv run demo chapter 4    <span class="c"># checks out ch4-context-layer and prints what it adds, with its Accuracy matrix</span></pre>
+<p>If you kept the <code>nao/RULES.md</code> you drafted at the end of Chapter 3, the jump refuses: you have local
+changes. Copy your draft outside the repo if you want to compare it, then run
+<code>uv run demo chapter 4 --force</code>.</p>
+</li>
+
+<li>
+<h3>Read the Rules and the Skill</h3>
+<ul>
+  <li><code>nao/RULES.md</code>: the draft nao's <code>write-context-rules</code> skill wrote from Chapter 3's
+    results. The agent receives it with <strong>every</strong> question, so it stays short: the business, the
+    Valuation date (30 September 2026, never today), the Underwriting year, and how to answer.</li>
+  <li><code>nao/agent/skills/loss-ratio-analysis.md</code>: a <strong>Skill</strong>, the department's way of
+    analysing a loss ratio. The agent reads it only when a question calls for it.</li>
+</ul>
+</li>
+
+<li>
+<h3>See the Accuracy matrix</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo report       <span class="c"># Ch3 and Ch4 side by side</span></pre>
+<p>Still 50%. Did the Rules do nothing? Look at the answers before deciding.</p>
+</li>
+
+<li>
+<h3>Open each answer next to the reference</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo results      <span class="c"># nao's results viewer, no key needed</span></pre>
+<p>Open <a href="http://localhost:8765">http://localhost:8765</a> if it doesn't open by itself. Stop it with
+<code>Ctrl</code> + <code>C</code>.</p>
+<ul>
+  <li>The earned-premium question: every run now stops at the Valuation date. Why is it still a little off?</li>
+  <li>The A/E by destination region question: how close is it now, and what does the agent still decide on its
+    own?</li>
+</ul>
+</li>
+
+<li>
+<h3>See the Skill work</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo chat</pre>
+<p>Ask <strong>"Why is the 2026 loss ratio up?"</strong>. The agent should take one step, ask you one question with
+its recommended answer, and wait. Answer, and take a step or two more. Your conversation will differ from the
+video's.</p>
+</li>
+
+<li>
+<h3>Optional: run the benchmark yourself (costs money)</h3>
+<pre class="cmd" data-where="Editor terminal">uv run demo benchmark    <span class="c"># 4 questions x 3 runs: about 10 minutes and a few dollars</span></pre>
+<p>The recorded run cost US$1.32 (Claude Opus 5.5). It measured the Rules alone, before the Skill: the Skill only acts
+on open questions, which the benchmark doesn't ask.</p>
+</li>
+
+</ol>
+
+<h2>What changed, question by question</h2>
+<table>
+  <tr><th>Question</th><th>Chapter 3</th><th>Chapter 4</th><th>Still missing</th></tr>
+  <tr><td>Bookings and Policies, 2025</td><td>3 of 3</td><td>3 of 3</td><td>nothing</td></tr>
+  <tr><td>Gross premium 2026, earned to date</td><td>"to date" taken as today, twice</td>
+      <td>stops at 30 September every time, but a day short</td>
+      <td>the day count: both the purchase day and the Valuation date are earned</td></tr>
+  <tr><td>A/E by destination region, 2026</td><td>wrong 3 of 3</td>
+      <td>close, the Drift found every time</td>
+      <td>A/E on earned Pure premium; the department's Development factors</td></tr>
+</table>
+<p>A score that doesn't move can hide real progress. Read the answers, not only the matrix.</p>
+
+<h2>In your own project</h2>
+<ul>
+  <li>Let <code>/audit-context</code> and <code>/write-context-rules</code> draft the Rules from your failures, then
+    review every line: keep what is true for every question, move the rest to a Skill or a doc.</li>
+  <li>Write a Skill for each kind of analysis your team does the same way every time. Keep the Rules to one line
+    pointing at it.</li>
+  <li>Measure after every change, and keep the run: it is the only way to tell what helped.</li>
+</ul>
+
+<h2>Next: Chapter 5, a bonus</h2>
+<p>Not in the video. The Business glossary and the Metric layer reach the agent, measured again:
+<a href="ch5-metric-layer.html">Chapter 5 cheat sheet</a>.</p>
+
+<h2>If something goes wrong</h2>
+<ul>
+  <li><strong><code>demo chapter 4</code> says you have local changes</strong>: see step 1.</li>
+  <li><strong>The agent answers the loss-ratio question in one go</strong>: ask again with "let's analyse it step by
+    step". The Skill is read when the agent decides it needs it.</li>
+  <li><strong>OpenRouter refuses with "requires more credits"</strong>: raise the key's limit, or use an Anthropic
+    key with <code>COMPASS_LLM_PROVIDER=anthropic</code>.</li>
+</ul>
+
+<div class="ask">Stuck on a step? Note the command and the error it printed, and <a href="https://github.com/StephaneFurderer/analytics-agent-crash-demo/issues">open an issue</a> on the companion
+repo.</div>
+
+</body>
+</html>

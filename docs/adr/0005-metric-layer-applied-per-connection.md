@@ -6,6 +6,8 @@ nao runs each Benchmark question's reference SQL on the file the agent sees, whe
 
 *Amended 2026-12-02, before Chapter 3 was built: the demo now ends at Chapter 5 (trust in 3, the Context layer in 4, the Metric layer in 5), so the Metric layer and the hurricane reach the agent together in Chapter 5 instead of Chapters 6 and 5.*
 
+*Amended 2026-12-03, after Chapter 4 was built: Chapter 5 is a Bonus chapter (built and benchmarked, not recorded). The Metric layer still reaches the agent there, with the Business glossary.*
+
 ## Considered options
 
 - **Persist the layer and rely on the nao exclude**: rejected, it leaks the whole Metric layer and the hurricane loading to a Chapter 2 agent through `SHOW TABLES`.

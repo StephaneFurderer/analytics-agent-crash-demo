@@ -10,6 +10,10 @@ A follow-along demo, built around the fictional insurer **Compass Assistance**, 
 One step of the demo. It is recorded as one video segment, and followers can jump to it in the repo.
 _Avoid_: Step, lesson, branch
 
+**Bonus chapter**:
+A **Chapter** that ships in the repo with its cheat sheet but is not recorded. Followers explore it on their own.
+_Avoid_: Extra chapter, appendix, homework
+
 **Compass Assistance**:
 The fictional travel insurer whose book the demo analyses.
 _Avoid_: Travelers, the company, the client

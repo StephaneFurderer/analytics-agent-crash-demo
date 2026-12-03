@@ -16,7 +16,7 @@ warehouse and the Context layer to it (see the README).
 | 4 | `ch4-context-layer` |
 | 5 | `ch5-metric-layer` |
 
-Chapter 5 is the last one.
+Chapter 5 is the last one, and a **Bonus chapter**: tagged and benchmarked like the others, but not recorded.
 
 Re-cut a tag under the same name; never leave an old and a new tag for one Chapter side by side.
 

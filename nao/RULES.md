@@ -37,6 +37,11 @@ WHERE b.departure_date >  DATE '2026-09-30' - INTERVAL 3 MONTH
   AND b.departure_date <= DATE '2026-09-30'
 ```
 
+## How to answer
+
+- A fully specified question ("UY2026 earned premium to date") gets a direct answer: one number, then the assumptions you made. Don't stop to ask.
+- An open analysis ("why is the loss ratio up?", "explain the drift") goes step by step with the user. Read the `loss-ratio-analysis` skill first and follow it: one step, one question with your recommended answer, then wait.
+
 ## Analysis Process
 
 1. **Understand the question** — metric, Underwriting year or period, breakdown.

@@ -75,11 +75,11 @@ def test_the_project_config_loads_with_the_route_the_key_opens(route):
     assert config.test.models == ["anthropic:claude-opus-5-5"]
 
 
-def test_the_committed_context_is_the_config_alone():
-    # Chapter 3: still no Rules, annotations, glossary, docs or prompts; the metadata comes from sync.
+def test_the_committed_context_is_the_config_and_the_rules():
+    # Chapter 4 starts from the RULES.md drafted at the end of Chapter 3; the metadata still comes from sync.
     # The benchmark's questions (tests/) are committed too, but hidden from the agent by .naoignore.
     context = [name for name in committed_project_files() if not name.startswith("tests/")]
-    assert context == [".naoignore", "nao_config.yaml"]
+    assert context == [".naoignore", "RULES.md", "nao_config.yaml"]
 
 
 def test_demo_chat_keeps_claude_the_only_model_whatever_keys_the_shell_holds():

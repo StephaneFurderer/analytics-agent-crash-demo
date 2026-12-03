@@ -10,7 +10,10 @@ import pytest
 
 from compass import metrics, warehouse
 
-TRACES = ("truth", "true_model", "drift", "region_frequency", "destination_effect")
+TRACES = ("hurricane", "truth", "true_model", "drift", "region_frequency", "destination_effect")
+# The hurricane loading is an Expert-judgment assumption of the Metric layer (ADR 0005), not the true event: the
+# agent may read it there, and in the metric catalogue that describes it, but nowhere else.
+LOADING = {"metric_hurricane_loading", "metric_experience_loaded", "metric_definitions"}
 
 
 @pytest.fixture
@@ -22,12 +25,10 @@ def plain_con(full_warehouse):
 
 
 def test_the_warehouse_file_holds_the_base_tables_and_the_metric_layer(plain_con, full_warehouse):
-    tables = {name for name, kind in plain_con.sql(
-        "SELECT table_name, table_type FROM information_schema.tables").fetchall() if kind == "BASE TABLE"}
+    relations = dict(plain_con.sql("SELECT table_name, table_type FROM information_schema.tables").fetchall())
+    assert {t: "BASE TABLE" for t in warehouse.TABLES}.items() <= relations.items()
     assert {"metric_policies", "metric_experience", "metric_development_factors",
-            "metric_hurricane_loading"} <= {r[0] for r in plain_con.sql(
-                "SELECT table_name FROM information_schema.tables").fetchall()}
-    assert set(warehouse.TABLES) <= tables
+            "metric_hurricane_loading"} <= relations.keys()
 
     query = ("SELECT underwriting_year, round(sum(commercial_premium * earned_share), 2) FROM metric_policies "
              "GROUP BY 1 ORDER BY 1")
@@ -35,17 +36,20 @@ def test_the_warehouse_file_holds_the_base_tables_and_the_metric_layer(plain_con
         assert plain_con.sql(query).fetchall() == layered.sql(query).fetchall()
 
 
-def test_no_name_or_value_in_the_warehouse_file_traces_the_true_model_or_the_hurricane(plain_con):
+def test_no_name_or_value_in_the_warehouse_file_traces_the_true_model_or_the_hurricane_outside_its_loading(plain_con):
+    def traces(table):
+        return [w for w in TRACES if not (w == "hurricane" and table in LOADING)]
+
     columns = plain_con.sql(
         "SELECT table_name, column_name, data_type FROM information_schema.columns").fetchall()
-    names = {n.lower() for table, column, _ in columns for n in (table, column)}
-    assert not [n for n in names if any(word in n for word in TRACES)]
+    assert not [(table, column) for table, column, _ in columns
+                if any(word in n.lower() for n in (table, column) for word in traces(table))]
 
     for table, column, data_type in columns:
         if data_type == "VARCHAR":
             hits = plain_con.sql(
                 f"SELECT count(*) FROM {table} WHERE " + " OR ".join(
-                    f"lower({column}) LIKE '%{word}%'" for word in TRACES)).fetchone()[0]
+                    f"lower({column}) LIKE '%{word}%'" for word in traces(table))).fetchone()[0]
             assert hits == 0, (table, column)
 
 

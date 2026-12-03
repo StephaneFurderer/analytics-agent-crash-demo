@@ -48,10 +48,12 @@ def test_sync_writes_only_table_metadata_for_the_raw_schema(tmp_path):
         assert sorted(p.name for p in table.iterdir()) == ["annotations.md", "columns.md", "preview.md"]
         assert manual_body((table / "annotations.md").read_text()) == ""
         assert "_No description available._" in (table / "columns.md").read_text()
-    # No Rules, docs, semantics or prompts: only the config and what sync generated.
+    # Sync adds only its metadata: the committed context (Rules, glossary, Skill) is left as it was.
     assert sorted(p.name for p in project.iterdir()) == sorted(
         {".meta", "databases", *(name.split("/")[0] for name in committed_project_files())}
     )
+    for name in committed_project_files():
+        assert (project / name).read_bytes() == (agent.PROJECT_DIR / name).read_bytes(), name
     assert (project / "nao_config.yaml").read_text() == config_before
 
 DUMMY_KEY = "sk-ant-dummy-for-tests"

@@ -1,7 +1,7 @@
 """The Studio: DuckDB's browser UI on the warehouse, with the Metric layer applied.
 
-The Metric layer lives in memory per connection (ADR 0005), so opening the warehouse file in a plain DuckDB UI
-would show the raw tables only. The Studio serves the connection `metrics.connect` builds: the `metric_*` views
+Until Chapter 5 the Metric layer lives in memory per connection (ADR 0005), so opening the warehouse file in a
+plain DuckDB UI would show the raw tables only. The Studio serves the connection `metrics.connect` builds: the `metric_*` views
 are in its `memory` database, the raw tables in `warehouse` (attached read-only, so queries cannot change it).
 
 DuckDB downloads its `ui` extension on first use and loads the page's assets from duckdb.org; queries and data

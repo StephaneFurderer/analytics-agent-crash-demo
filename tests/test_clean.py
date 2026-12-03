@@ -6,7 +6,8 @@ from compass import cli
 
 STATE = [".nao-app/chat.sqlite", "nao/databases/schema=main/columns.md", "nao/.meta/sync.json"]
 PAGES = "inspect/ch2-nao-setup/what-is-the-volume-of-bookings.html"
-COMMITTED = ["nao/nao_config.yaml", "nao/tests/working/lookup_policy_count_2025.yml", "README.md"]
+COMMITTED = ["nao/nao_config.yaml", "nao/RULES.md", "nao/docs/glossary.md", "nao/agent/skills/loss-ratio-analysis.md",
+             "nao/tests/working/lookup_policy_count_2025.yml", "README.md"]
 BENCHMARK_STATE = ["nao/tests/outputs/results_20261202.json", "nao/tests/_run/working/q.yml"]
 RESULTS = "benchmark-results/ch3/working/results_20261202.json"
 

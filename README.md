@@ -202,6 +202,7 @@ for nao's large per-request token budget; if it refuses, raise the key's limit o
 - `src/compass/`: the generator, warehouse, Metric layer, dashboard, Analytics agent launcher and the `demo` CLI
 - `inspect/`: one page per question asked with `demo chat --inspect`, by Chapter (git-ignored)
 - `benchmark-results/`: the archived benchmark runs, by Chapter and set, and the Accuracy matrix (git-ignored)
-- `nao/`: the Analytics agent's nao project: `nao_config.yaml`, the Benchmark questions (`tests/`, hidden from the agent by `.naoignore`), and the metadata `demo sync` writes (git-ignored)
-- `docs/`: ADRs (`docs/adr/`), the Business glossary (`docs/business/GLOSSARY.md`), the chapter tag policy
+- `nao/`: the Analytics agent's nao project: `nao_config.yaml`, the Rules (`RULES.md`), the Business glossary
+  (`docs/glossary.md`), the Skills (`agent/skills/`), the Benchmark questions (`tests/`, hidden from the agent by `.naoignore`), and the metadata `demo sync` writes (git-ignored)
+- `docs/`: ADRs (`docs/adr/`), the chapter tag policy
 - `GLOSSARY.md`: the demo's own vocabulary

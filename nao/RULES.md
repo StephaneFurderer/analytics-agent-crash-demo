@@ -6,6 +6,17 @@
 
 **Business model**: customers pay the **commercial premium** (gross premium). The **pure premium** is the expected loss on the **Pricing basis** (the 2025 pricing GLM, `pricing_coefficients`). The actuarial team tracks performance by **Underwriting year**: earned premium, claims developed to Ultimate, loss ratio and A/E.
 
+## Definitions and metrics
+
+- Every business term (Earned premium, Ultimate, A/E, Drift...) is defined in `docs/glossary.md`. Read it before you
+  compute a metric, and use its definition, not your own.
+- Every metric comes from the **Metric layer**: the `metric_*` views and tables, catalogued in `metric_definitions`
+  (one row per metric: its source view and SQL expression). Query them; never rebuild a metric from the base tables.
+  - Premium and policies: `metric_policies` (`earned_share`, `underwriting_year`).
+  - Claims developed to Ultimate, A/E, Loss ratio, Frequency, Severity: `metric_experience`. Its Development factors
+    are the department's Expert judgment; don't invent your own.
+  - Leave the hurricane loading (`metric_experience_loaded`) out unless the question says "with loading".
+
 ## Date filtering
 
 > Convention: all data is observed at the **Valuation date, 2026-09-30**. "To date", "now", "current", "so far" and "latest" mean the Valuation date, **never today's calendar date**. No purchases or claim reports exist after it.

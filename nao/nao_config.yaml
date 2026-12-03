@@ -1,8 +1,8 @@
 # The Analytics agent's nao project. Sync it with `uv run demo sync`, chat with `uv run demo chat --inspect`.
 #
-# The agent sees the warehouse through nao's sync only: column names and types (columns) and 10 sample rows
-# (preview) per table. The Metric layer stays hidden: the warehouse file holds the base tables only (the
-# dashboard applies the metric_* views per connection, ADR 0005), and the exclude below is a second guard.
+# The agent sees the warehouse through nao's sync: column names and types (columns) and 10 sample rows
+# (preview) per table and view. From Chapter 5 on that includes the Metric layer (the metric_* views and
+# tables, ADR 0005), which RULES.md tells the agent to use for every metric.
 #
 # Claude Opus 5.5 through the Anthropic Messages API. `demo` (src/compass/keys.py) fills in the key and
 # base URL from the first key it finds: an Anthropic key goes direct, an OpenRouter key goes through
@@ -16,7 +16,6 @@ databases:
     name: warehouse
     path: ../warehouse/compass.duckdb
     templates: [columns, preview]
-    exclude: ["*.metric_*"]
 llm:
   providers:
     - provider: anthropic

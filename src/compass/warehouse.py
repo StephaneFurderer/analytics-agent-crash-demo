@@ -4,10 +4,11 @@
 same from the seeded generator. Both always start from an empty file, so a
 warehouse is fully determined by its input.
 
-The file holds the base tables only: it is what the Analytics agent connects to,
-and before Chapter 6 the agent must not find the Metric layer there. Readers that
-need metrics (the dashboard, tests, benchmark reference answers) open it with
-`compass.metrics.connect`, which applies the Metric layer per connection.
+`reset` also writes the Metric layer into the file: it is what the Analytics agent
+connects to, and from Chapter 5 on the agent reads the governed metrics (ADR 0005).
+`write` keeps the base tables only. The dashboard, tests and benchmark reference
+answers still open the file with `compass.metrics.connect`, which applies the
+Metric layer per connection and can swap the assumptions.
 """
 
 from __future__ import annotations
@@ -62,16 +63,26 @@ def write(path: str | Path, **tables: Rows) -> Path:
 
 
 def reset(path: str | Path, seed: int = DEFAULT_SEED) -> Path:
-    """Rebuild the warehouse from scratch with the seeded generator."""
+    """Rebuild the warehouse from scratch with the seeded generator, the Metric layer included.
+
+    From Chapter 5 on the Analytics agent reads the Metric layer, so it is written into the file (ADR 0005).
+    """
+    from compass import metrics
     from compass.generator import generate_book
 
-    return write(path, **generate_book(seed))
+    path = write(path, **generate_book(seed))
+    con = duckdb.connect(str(path))
+    try:
+        metrics.apply(con)
+    finally:
+        con.close()
+    return path
 
 
 def connect(path: str | Path) -> duckdb.DuckDBPyConnection:
-    """Open the warehouse file read-only, the way the Analytics agent sees it: base tables only.
+    """Open the warehouse file read-only, the way the Analytics agent sees it: base tables and Metric layer.
 
-    For metrics, use `compass.metrics.connect`.
+    For other assumptions than the standard ones, use `compass.metrics.connect`.
     """
     return duckdb.connect(str(path), read_only=True)
 

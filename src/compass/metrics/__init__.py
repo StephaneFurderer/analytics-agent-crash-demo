@@ -5,16 +5,15 @@ the views it needs and registers its metrics in `metric_definitions`. `query` is
 the only way the Legacy dashboard reads numbers: it looks up each metric's
 expression in the catalogue and groups it by the requested dimensions.
 
-The warehouse file holds the base tables only (the Analytics agent connects to it,
-and must not find the Metric layer or the hurricane there before Chapter 6).
-`connect` applies the layer per connection instead: an in-memory DuckDB that
-attaches the file read-only and creates the views, the catalogue and the
-assumption tables in memory. The dashboard, the tests and the benchmark's
-reference answers all read through it.
+`connect` applies the layer per connection: an in-memory DuckDB that attaches the
+file read-only and creates the views, the catalogue and the assumption tables in
+memory, so the assumptions can be swapped. The dashboard, the tests and the
+benchmark's reference answers all read through it.
 
-Chapter 6 (the Metric layer joins the Context layer) can materialise it for the
-agent by applying it to the file itself after `warehouse.write`:
-`apply(duckdb.connect(str(path)))`, e.g. in `warehouse.reset` from that Chapter on.
+Until Chapter 5 the warehouse file held the base tables only, so the Analytics
+agent couldn't find the Metric layer or the hurricane there. From Chapter 5 on
+(the Metric layer joins the Context layer), `warehouse.reset` also applies it to
+the file itself, with the standard assumptions (ADR 0005).
 """
 
 from __future__ import annotations

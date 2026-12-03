@@ -1,16 +1,16 @@
 """ADR 0002: the true model stays hidden from the warehouse, Metric layer and dashboard.
 
-The warehouse file is what the Analytics agent connects to. Before Chapter 6 it holds the base tables only:
-the Metric layer (views, catalogue, development factors, hurricane loading) is applied per connection by
-`metrics.connect`, so an agent running SQL on the file can't find it (or the hurricane) there.
+The warehouse file is what the Analytics agent connects to. From Chapter 5 on it holds the base tables and the
+Metric layer (views, catalogue, development factors, hurricane loading), ADR 0005: the agent reads the governed
+metrics, but still nothing that traces the true model.
 """
 
 import duckdb
 import pytest
 
-from compass import warehouse
+from compass import metrics, warehouse
 
-TRACES = ("hurricane", "truth", "true_model", "drift", "region_frequency", "destination_effect", "metric_")
+TRACES = ("truth", "true_model", "drift", "region_frequency", "destination_effect")
 
 
 @pytest.fixture
@@ -21,13 +21,18 @@ def plain_con(full_warehouse):
     con.close()
 
 
-def test_the_warehouse_file_holds_the_base_tables_only(plain_con):
-    relations = plain_con.sql(
-        "SELECT table_name, table_type FROM information_schema.tables").fetchall()
-    macros = plain_con.sql("SELECT function_name FROM duckdb_functions() WHERE NOT internal").fetchall()
+def test_the_warehouse_file_holds_the_base_tables_and_the_metric_layer(plain_con, full_warehouse):
+    tables = {name for name, kind in plain_con.sql(
+        "SELECT table_name, table_type FROM information_schema.tables").fetchall() if kind == "BASE TABLE"}
+    assert {"metric_policies", "metric_experience", "metric_development_factors",
+            "metric_hurricane_loading"} <= {r[0] for r in plain_con.sql(
+                "SELECT table_name FROM information_schema.tables").fetchall()}
+    assert set(warehouse.TABLES) <= tables
 
-    assert sorted(relations) == sorted((t, "BASE TABLE") for t in warehouse.TABLES)
-    assert macros == []
+    query = ("SELECT underwriting_year, round(sum(commercial_premium * earned_share), 2) FROM metric_policies "
+             "GROUP BY 1 ORDER BY 1")
+    with metrics.connect(full_warehouse) as layered:
+        assert plain_con.sql(query).fetchall() == layered.sql(query).fetchall()
 
 
 def test_no_name_or_value_in_the_warehouse_file_traces_the_true_model_or_the_hurricane(plain_con):

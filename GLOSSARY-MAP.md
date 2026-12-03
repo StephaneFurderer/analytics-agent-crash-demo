@@ -3,7 +3,7 @@
 ## Contexts
 
 - [Demo](./GLOSSARY.md): the follow-along demo itself, covering chapters, the legacy dashboard, the analytics agent and its context layer
-- [Travel insurance actuarial](./docs/business/GLOSSARY.md): the business glossary, the actuarial definitions the analytics agent reads
+- [Travel insurance actuarial](./nao/docs/glossary.md): the business glossary, the actuarial definitions the analytics agent reads
 
 ## Relationships
 

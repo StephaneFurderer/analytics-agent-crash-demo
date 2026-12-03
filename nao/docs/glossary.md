@@ -33,7 +33,7 @@ Assumptions that are re-estimated later from newer experience.
 _Avoid_: Projection, outlook
 
 **A/E**:
-**Actual** divided by **Expected**.
+**Actual** divided by **Expected**, given as a ratio (1.00, not 100%). For claims, Actual is **Ultimate** losses and Expected is the earned **Pure premium**, not the written one.
 _Avoid_: Model accuracy, loss ratio
 
 **A/E band**:
@@ -51,7 +51,7 @@ The price the customer pays, which is the **Pure premium** plus loadings.
 _Avoid_: Gross premium, price
 
 **Earned premium**:
-The part of a policy's premium that relates to time already passed. It is earned evenly from the purchase date to the return date.
+The part of a policy's premium that relates to time already passed. It is earned evenly by day from the purchase date to the return date, both days counted, up to the end of the **Valuation date**.
 _Avoid_: Exposure premium
 
 ### Performance

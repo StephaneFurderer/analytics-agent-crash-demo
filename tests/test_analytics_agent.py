@@ -4,10 +4,11 @@ import re
 import shutil
 import subprocess
 
+import duckdb
 import pytest
 from nao_core.config import NaoConfig
 
-from compass import agent, cli, keys, warehouse
+from compass import agent, cli, keys, metrics, warehouse
 
 from conftest import BOOKINGS, DESTINATIONS, POLICIES
 
@@ -30,15 +31,19 @@ def test_sync_writes_only_table_metadata_for_the_raw_schema(tmp_path):
     for name in committed_project_files():
         (project / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(agent.PROJECT_DIR / name, project / name)
-    warehouse.write(tmp_path / "warehouse" / "compass.duckdb",
-                    destinations=DESTINATIONS, bookings=BOOKINGS, policies=POLICIES)
+    path = warehouse.write(tmp_path / "warehouse" / "compass.duckdb",
+                           destinations=DESTINATIONS, bookings=BOOKINGS, policies=POLICIES)
+    with duckdb.connect(str(path)) as con:
+        metrics.apply(con)  # what `demo reset` writes from Chapter 5 on (ADR 0005)
     config_before = (project / "nao_config.yaml").read_text()
 
     agent.sync(project)
 
     tables = project / "databases" / "type=duckdb" / "database=compass" / "schema=main"
-    # Every base table, and none of the Metric layer's metric_* views or catalogue.
-    assert sorted(p.name for p in tables.iterdir()) == sorted(f"table={t}" for t in warehouse.TABLES)
+    # Every base table, and the Metric layer's metric_* views and tables.
+    synced = {p.name for p in tables.iterdir()}
+    assert {f"table={t}" for t in warehouse.TABLES} <= synced
+    assert {"table=metric_policies", "table=metric_experience", "table=metric_definitions"} <= synced
     for table in tables.iterdir():
         assert sorted(p.name for p in table.iterdir()) == ["annotations.md", "columns.md", "preview.md"]
         assert manual_body((table / "annotations.md").read_text()) == ""
@@ -68,19 +73,20 @@ def test_the_project_config_loads_with_the_route_the_key_opens(route):
     assert provider.api_key == route.api_key
     assert provider.base_url == route.nao_env()["COMPASS_LLM_BASE_URL"]
     assert [m.id for m in provider.models] == ["claude-opus-5-5"]
-    # The Metric layer stays hidden from the agent.
-    assert database.exclude == ["*.metric_*"]
+    # From Chapter 5 the agent sees the Metric layer: nothing is excluded.
+    assert not database.exclude
     # The benchmark asks each question 3 times, with the agent's model.
     assert config.test.k == 3
     assert config.test.models == ["anthropic:claude-opus-5-5"]
 
 
-def test_the_committed_context_is_the_config_the_rules_and_the_skill():
-    # Chapter 4 starts from the RULES.md drafted at the end of Chapter 3, then adds a Skill; the metadata still
-    # comes from sync.
-    # The benchmark's questions (tests/) are committed too, but hidden from the agent by .naoignore.
+def test_the_committed_context_is_the_config_the_rules_the_skill_and_the_glossary():
+    # Chapter 5: the Business glossary lives in the nao project (its only copy), pointed to from RULES.md; the
+    # table metadata still comes from sync. The benchmark's questions (tests/) are hidden by .naoignore.
     context = [name for name in committed_project_files() if not name.startswith("tests/")]
-    assert context == [".naoignore", "RULES.md", "agent/skills/loss-ratio-analysis.md", "nao_config.yaml"]
+    assert context == [".naoignore", "RULES.md", "agent/skills/loss-ratio-analysis.md", "docs/glossary.md",
+                       "nao_config.yaml"]
+    assert "docs/glossary.md" in (agent.PROJECT_DIR / "RULES.md").read_text()
 
 
 def test_demo_chat_keeps_claude_the_only_model_whatever_keys_the_shell_holds():

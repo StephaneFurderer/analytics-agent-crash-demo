@@ -19,12 +19,12 @@ This repo is multi-context. `GLOSSARY-MAP.md` at the root lists both contexts:
 ├── GLOSSARY-MAP.md              ← lists both contexts
 ├── GLOSSARY.md                  ← Demo context
 ├── docs/
-│   ├── adr/                     ← system-wide decisions
-│   └── business/GLOSSARY.md     ← Travel insurance actuarial context
+│   └── adr/                     ← system-wide decisions
+└── nao/docs/glossary.md         ← Travel insurance actuarial context (the agent reads it too)
 ```
 
 - **Demo** (`GLOSSARY.md`): the follow-along demo itself, covering chapters, the legacy dashboard, the analytics agent, the context layer and accuracy measurement.
-- **Travel insurance actuarial** (`docs/business/GLOSSARY.md`): the business glossary the analytics agent reads, such as A/E, IBNR, underwriting year and earned premium.
+- **Travel insurance actuarial** (`nao/docs/glossary.md`): the business glossary the analytics agent reads, such as A/E, IBNR, underwriting year and earned premium.
 
 ## Use the glossary's vocabulary
 

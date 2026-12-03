@@ -9,9 +9,10 @@ A Benchmark question is a YAML file under `nao/tests/<set>/` (`working/` or `hel
     sql: |                                  # reference answer, from the Metric layer
       SELECT count(*) AS policy_count FROM metric_policies WHERE underwriting_year = 2025
 
-The warehouse file nao runs reference SQL on holds the base tables only (the Metric layer is applied per
-connection, `metrics.connect`), so `demo benchmark` first stages the set (`stage`): each question is copied
-under `nao/tests/_run/` with its reference answer computed through the Metric layer, written as literal rows.
+Until Chapter 5 the warehouse file nao runs reference SQL on held the base tables only (ADR 0005), so
+`demo benchmark` stages the set first (`stage`): each question is copied under `nao/tests/_run/` with its
+reference answer computed through the Metric layer (`metrics.connect`), written as literal rows. Staging stays
+from Chapter 5 on, so every Chapter's reference answers are computed the same way.
 
 `demo benchmark` runs one set with `nao test -k 3` and archives nao's results file under
 `benchmark-results/ch<N>/<set>/`: the folder is what ties a run to its Chapter and set (nao's results

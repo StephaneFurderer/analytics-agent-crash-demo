@@ -12,7 +12,7 @@ Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 
 ### Domain docs
 
-Multi-context: `GLOSSARY-MAP.md` links the Demo glossary (`GLOSSARY.md`) and the Travel insurance actuarial business glossary (`docs/business/GLOSSARY.md`); system-wide ADRs live in `docs/adr/`. See `docs/agents/domain.md`.
+Multi-context: `GLOSSARY-MAP.md` links the Demo glossary (`GLOSSARY.md`) and the Travel insurance actuarial business glossary (`nao/docs/glossary.md`); system-wide ADRs live in `docs/adr/`. See `docs/agents/domain.md`.
 
 ### Secrets
 

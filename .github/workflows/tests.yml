@@ -17,4 +17,4 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       # Python from .python-version, dependencies exactly as uv.lock pins them
       - run: uv sync --locked
-      - run: uv run pytest
+      - run: uv run --locked pytest

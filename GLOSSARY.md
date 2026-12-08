@@ -27,7 +27,7 @@ The chat agent that answers business questions in natural language by querying t
 _Avoid_: Chatbot, the AI, copilot
 
 **Waitlist**:
-The sign-up form for the founding cohort, where followers who want to build this on their own data leave their details. Every cheat sheet links to it, tagged `ref=cheatsheet`.
+The sign-up form for the founding cohort, where followers who want to build this on their own data leave their details. Every cheat sheet links to it, tagged `ref=cheatsheet`; printed, a cheat sheet shows its address as plain text, tagged `ref=print`.
 _Avoid_: Mailing list, newsletter, sign-up page
 
 ### Measuring the agent

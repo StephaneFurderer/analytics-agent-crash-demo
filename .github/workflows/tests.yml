@@ -1,0 +1,20 @@
+# Runs the pytest suite on every push to main and every pull request. No secrets: the suite never uses real keys.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # Python from .python-version, dependencies exactly as uv.lock pins them
+      - run: uv sync --locked
+      - run: uv run pytest

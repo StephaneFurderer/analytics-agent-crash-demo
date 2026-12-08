@@ -72,14 +72,14 @@ figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
 nav.lesson-nav { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; }
 
 /* The one-line Waitlist banner at the top of every cheat sheet */
-.banner { font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
+p.waitlist-banner { font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
 
 @media print {
   html { font-size: 11pt; }
   body { max-width: none; padding: 0; background: white; }
   a { color: inherit; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.75em; color: var(--muted); word-break: break-all; }
-  .ask { display: none; }
+  .ask, .waitlist-banner { display: none; }
   h2 { break-after: avoid; }
   table, figure { break-inside: avoid; }
 }

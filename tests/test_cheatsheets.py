@@ -25,13 +25,19 @@ def hrefs(page):
     return parser.hrefs
 
 
-def test_every_published_page_is_checked():
+def test_the_glob_finds_the_published_pages():
     assert {p.name for p in PAGES} >= {"index.html", "ch1-legacy-dashboard.html", "ch5-metric-layer.html"}
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
 def test_page_links_to_the_waitlist_tagged_cheatsheet(page):
     assert "https://tally.so/r/GedyJ2?ref=cheatsheet" in hrefs(page)
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
+def test_every_waitlist_link_is_tagged_cheatsheet(page):
+    untagged = [h for h in hrefs(page) if "tally.so" in h and "ref=cheatsheet" not in h]
+    assert untagged == []
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)

@@ -26,6 +26,10 @@ _Avoid_: BI dashboard, old app, the dashboard app
 The chat agent that answers business questions in natural language by querying the warehouse.
 _Avoid_: Chatbot, the AI, copilot
 
+**Waitlist**:
+The sign-up form for the founding cohort, where followers who want to build this on their own data leave their details. Every cheat sheet links to it, tagged `ref=cheatsheet`.
+_Avoid_: Mailing list, newsletter, sign-up page
+
 ### Measuring the agent
 
 **Accuracy**:

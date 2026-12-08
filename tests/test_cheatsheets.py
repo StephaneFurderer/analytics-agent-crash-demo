@@ -20,20 +20,21 @@ class Links(HTMLParser):
             self.hrefs.append(dict(attrs).get("href", ""))
 
 
-class PrintLines(HTMLParser):
-    """Each print-only Waitlist line (`<p class="waitlist-print">`): its text, and whether it holds a link."""
+class Paragraphs(HTMLParser):
+    """Each `<p>` carrying a given class: its text and the links inside it."""
 
-    def __init__(self):
+    def __init__(self, css_class):
         super().__init__()
-        self.lines = []
+        self.css_class = css_class
+        self.found = []
         self.inside = False
 
     def handle_starttag(self, tag, attrs):
-        if tag == "p" and "waitlist-print" in (dict(attrs).get("class") or "").split():
+        if tag == "p" and self.css_class in (dict(attrs).get("class") or "").split():
             self.inside = True
-            self.lines.append({"text": "", "has_link": False})
+            self.found.append({"text": "", "hrefs": []})
         elif tag == "a" and self.inside:
-            self.lines[-1]["has_link"] = True
+            self.found[-1]["hrefs"].append(dict(attrs).get("href", ""))
 
     def handle_endtag(self, tag):
         if tag == "p":
@@ -41,7 +42,7 @@ class PrintLines(HTMLParser):
 
     def handle_data(self, data):
         if self.inside:
-            self.lines[-1]["text"] += data
+            self.found[-1]["text"] += data
 
 
 def hrefs(page):
@@ -50,10 +51,10 @@ def hrefs(page):
     return parser.hrefs
 
 
-def print_lines(page):
-    parser = PrintLines()
+def paragraphs(page, css_class):
+    parser = Paragraphs(css_class)
     parser.feed(page.read_text())
-    return parser.lines
+    return parser.found
 
 
 def test_the_glob_finds_the_published_pages():
@@ -61,8 +62,11 @@ def test_the_glob_finds_the_published_pages():
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
-def test_page_links_to_the_waitlist_tagged_cheatsheet(page):
-    assert f"https://{WAITLIST}?ref=cheatsheet" in hrefs(page)
+def test_banner_offers_only_the_waitlist_tagged_cheatsheet(page):
+    """One call to action, no second option."""
+    [banner] = paragraphs(page, "waitlist-banner")
+    assert banner["text"] == "Want to deepen your expertise? Join the waitlist."
+    assert banner["hrefs"] == [f"https://{WAITLIST}?ref=cheatsheet"]
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
@@ -72,13 +76,8 @@ def test_every_waitlist_link_is_tagged_cheatsheet(page):
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
-def test_page_links_to_the_site(page):
-    assert "https://stephanefurderer.github.io/" in hrefs(page)
-
-
-@pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
 def test_printed_page_shows_one_plain_text_waitlist_line_tagged_print(page):
     """Plain text, not a link, so the print stylesheet appends no long URL after it."""
-    [line] = print_lines(page)
-    assert f"{WAITLIST}?ref=print" in line["text"]
-    assert not line["has_link"]
+    [line] = paragraphs(page, "waitlist-print")
+    assert line["text"] == f"Want to deepen your expertise? Join the waitlist: {WAITLIST}?ref=print"
+    assert line["hrefs"] == []

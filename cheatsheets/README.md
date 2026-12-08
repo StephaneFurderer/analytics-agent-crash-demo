@@ -20,6 +20,7 @@ They live on `main` only: `uv run demo chapter N` checks out a Chapter's tag, wh
 disappears from your clone while you are on a Chapter. Use the online pages instead.
 
 Every page opens with a one-line banner linking to the Waitlist (tagged `ref=cheatsheet`) and the user's site;
-`tests/test_cheatsheets.py` fails a page without it, so a new Chapter page needs the banner too.
+`tests/test_cheatsheets.py` fails a page without it, so a new Chapter page needs the banner too. On paper the
+banner gives way to a plain-text Waitlist line tagged `ref=print`, so printed signups are counted apart.
 
 Every push to `main` that changes this folder republishes it (`.github/workflows/pages.yml`).

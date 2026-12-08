@@ -72,7 +72,9 @@ figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
 nav.lesson-nav { font-size: 0.85rem; color: var(--muted); margin-bottom: 2rem; }
 
 /* The one-line Waitlist banner at the top of every cheat sheet */
-p.waitlist-banner { font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
+p.waitlist-banner { hyphens: manual; font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
+/* Its print-only stand-in: plain text, so no long URL is appended, tagged ref=print to count printed signups apart */
+p.waitlist-print { display: none; }
 
 @media print {
   html { font-size: 11pt; }
@@ -80,6 +82,7 @@ p.waitlist-banner { font-size: 0.85rem; color: var(--muted); margin: 0 0 1rem; p
   a { color: inherit; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.75em; color: var(--muted); word-break: break-all; }
   .ask, .waitlist-banner { display: none; }
+  p.waitlist-print { display: block; font-size: 0.8em; color: var(--muted); margin: 0 0 1rem; }
   h2 { break-after: avoid; }
   table, figure { break-inside: avoid; }
 }

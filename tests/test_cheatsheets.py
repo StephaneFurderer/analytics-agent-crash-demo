@@ -65,7 +65,7 @@ def test_the_glob_finds_the_published_pages():
 def test_banner_offers_only_the_waitlist_tagged_cheatsheet(page):
     """One call to action, no second option."""
     [banner] = paragraphs(page, "waitlist-banner")
-    assert banner["text"] == "Want to deepen your expertise? Join the waitlist."
+    assert banner["text"] == "Build actuarial analytics agents you can trust. Join the waitlist."
     assert banner["hrefs"] == [f"https://{WAITLIST}?ref=cheatsheet"]
 
 
@@ -79,5 +79,5 @@ def test_every_waitlist_link_is_tagged_cheatsheet(page):
 def test_printed_page_shows_one_plain_text_waitlist_line_tagged_print(page):
     """Plain text, not a link, so the print stylesheet appends no long URL after it."""
     [line] = paragraphs(page, "waitlist-print")
-    assert line["text"] == f"Want to deepen your expertise? Join the waitlist: {WAITLIST}?ref=print"
+    assert line["text"] == f"Build actuarial analytics agents you can trust. Join the waitlist: {WAITLIST}?ref=print"
     assert line["hrefs"] == []

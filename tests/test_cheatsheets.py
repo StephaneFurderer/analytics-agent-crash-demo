@@ -62,11 +62,11 @@ def test_the_glob_finds_the_published_pages():
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)
-def test_banner_offers_only_the_waitlist_tagged_cheatsheet(page):
-    """One call to action, no second option."""
+def test_banner_offers_the_waitlist_tagged_cheatsheet_then_the_homepage(page):
+    """One call to action, then the way back to the homepage."""
     [banner] = paragraphs(page, "waitlist-banner")
-    assert banner["text"] == "Build actuarial analytics agents you can trust. Join the waitlist."
-    assert banner["hrefs"] == [f"https://{WAITLIST}?ref=cheatsheet"]
+    assert banner["text"] == "Build actuarial analytics agents you can trust. Join the waitlist. · Go to the homepage"
+    assert banner["hrefs"] == [f"https://{WAITLIST}?ref=cheatsheet", "https://stephanefurderer.github.io/"]
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: p.name)

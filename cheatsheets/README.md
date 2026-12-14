@@ -19,7 +19,7 @@ start cheatsheets/index.html       # Windows (PowerShell)
 They live on `main` only: `uv run demo chapter N` checks out a Chapter's tag, which predates them, so the folder
 disappears from your clone while you are on a Chapter. Use the online pages instead.
 
-Every page opens with a one-line banner whose only link is the Waitlist (tagged `ref=cheatsheet`);
+Every page opens with a one-line banner: the Waitlist link (tagged `ref=cheatsheet`), then "Go to the homepage";
 `tests/test_cheatsheets.py` fails a page without it, and CI (`.github/workflows/tests.yml`) runs it on every push
 and pull request, so a new Chapter page needs the banner too. On paper the
 banner gives way to a plain-text Waitlist line tagged `ref=print`, so printed signups are counted apart.
